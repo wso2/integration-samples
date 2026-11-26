@@ -2,11 +2,17 @@
 
 ## Description
 
-An IT helpdesk agent that employees chat with in Google Chat or through the HTTP chat endpoint. It answers how-to questions from an IT knowledge base, unlocks locked accounts, grants app access, and raises incident tickets. Standard apps are granted straight away, and sensitive apps wait for the employee's manager to approve them. This sample shows how to build an AI agent in WSO2 Integrator that takes actions, not only answers questions.
+An IT helpdesk agent that employees chat with in Google Chat or through the HTTP chat endpoint. It answers how-to questions from an IT knowledge base in Choreo Cloud, unlocks locked accounts, grants app access, and raises incident tickets. Standard apps are granted straight away, and sensitive apps wait for the employee's manager to approve them. This sample shows how to build an AI agent in WSO2 Integrator that takes actions, not only answers questions.
 
 ## Prerequisites
 
 - WSO2 Integrator, with the default WSO2 model provider configured. In WSO2 Integrator, run the **Configure default WSO2 model provider** command. It adds the provider's settings to `Config.toml`.
+- A Choreo Cloud knowledge base with the IT articles in `knowledge-base/`. See [Knowledge base setup](#knowledge-base-setup).
+
+## Knowledge base setup
+
+1. In Choreo Cloud, create a knowledge base and upload the eight Markdown files in the `knowledge-base/` folder.
+2. Create a connection to the knowledge base with API key access. Note its service URL and API key for the configuration below.
 
 ## Google Chat setup
 
@@ -20,11 +26,13 @@ An IT helpdesk agent that employees chat with in Google Chat or through the HTTP
 
 ## Configuration
 
-Provide the configuration through a `Config.toml` file in the project root. Add the two Google Chat lines above the `[ballerina.ai.wso2ProviderConfig]` table, because keys after a table belong to that table:
+Provide the configuration through a `Config.toml` file in the project root. Add the Google Chat and knowledge base lines above the `[ballerina.ai.wso2ProviderConfig]` table, because keys after a table belong to that table:
 
 ```toml
 googleChatProjectNumber = "<PROJECT_NUMBER>"
 serviceAccountKeyPath = "<PATH_TO_SERVICE_ACCOUNT_KEY_JSON>"
+helpdeskKnowledgeBase_ServiceURL = "<KNOWLEDGE_BASE_SERVICE_URL>"
+helpdeskKnowledgeBase_APIKey = "<KNOWLEDGE_BASE_API_KEY>"
 
 # Added by the "Configure default WSO2 model provider" command.
 [ballerina.ai.wso2ProviderConfig]
@@ -121,7 +129,7 @@ Keep the service account key file outside the project.
 
 - The agent uses the default WSO2 model provider, with an in-memory short-term memory that keeps the last 20 messages for each session.
 - It implements eight agent tools:
-  - **searchKnowledgeBase**: Searches eight IT articles, which are loaded at startup with the default WSO2 embedding provider
+  - **searchKnowledgeBase**: Searches the IT articles in the Choreo Cloud knowledge base
   - **lookupEmployee**: Looks up an employee's name, department, account status and apps by email
   - **unlockAccountAndSendReset**: Checks the employee ID, then unlocks the account and sends a password reset link
   - **requestAppAccess**: Grants a standard app, or creates an access request for a sensitive app (Salesforce, AWS console, Payroll)

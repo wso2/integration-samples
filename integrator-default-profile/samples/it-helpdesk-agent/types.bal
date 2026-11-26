@@ -77,12 +77,6 @@ public type ApprovalDecision record {|
     string comment?;
 |};
 
-type KbArticle record {|
-    string id;
-    string title;
-    string body;
-|};
-
 type IdCheckFailures record {|
     time:Utc[] failedAt;
 |};
