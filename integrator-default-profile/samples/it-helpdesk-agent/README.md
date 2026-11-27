@@ -11,8 +11,10 @@ An IT helpdesk agent that employees chat with in Google Chat or through the HTTP
 
 ## Knowledge base setup
 
-1. In Choreo Cloud, create a knowledge base and upload the eight Markdown files in the `knowledge-base/` folder.
-2. Create a connection to the knowledge base with API key access. Note its service URL and API key for the configuration below.
+1. Put the eight Markdown files from the `knowledge-base/` folder in a Google Drive folder.
+2. In Choreo Cloud, open **AI Services** > **Knowledge bases** and create a knowledge base. Give it a one-word name, for example `ITHelpdeskKB`. Choose a vector store and an embedding model, and add the Drive folder as its data source.
+3. Click **Ingest** on the data source to load the articles.
+4. On the knowledge base's **Connect to KB** tab, copy the service URL. Then open the KB Service and generate an API key under **Consume integration**. Use both in the configuration below.
 
 ## Google Chat setup
 
