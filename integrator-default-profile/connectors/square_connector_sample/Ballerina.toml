@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "square"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "Square"
+
+[build-options]
+sticky = true
