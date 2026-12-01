@@ -1,0 +1,9 @@
+[package]
+org = "wso2"
+name = "expense_receipt_agent"
+version = "0.1.0"
+distribution = "2201.14.1"
+title = "Expense Receipt Agent"
+
+[build-options]
+sticky = true
