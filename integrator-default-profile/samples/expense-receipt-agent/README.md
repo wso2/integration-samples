@@ -50,7 +50,7 @@ enableBasicAuth = false
 
 ## Usage Instructions
 
-The sample bill, `bills/dinner-bill.jpg`, is a dinner for two at a restaurant. It totals LKR 28,101.70, and LKR 6,700.00 of it is alcohol: two beers, a cocktail and a glass of wine.
+The sample bill, `bills/dinner-bill.jpg`, is a dinner for two at a restaurant. It totals LKR 28,101.70, and LKR 6,700.00 of it is alcohol: two beers, a cocktail and a glass of wine. Without the alcohol, it comes to LKR 21,401.70, or LKR 10,700.85 per person, which is within the policy's limit of LKR 20,000 per person.
 
 1. Run the integration. It starts the claims service on port 9090 and the Workflow Management REST API on port 8234.
 
@@ -116,7 +116,7 @@ The sample bill, `bills/dinner-bill.jpg`, is a dinner for two at a restaurant. I
      -H 'x-user-id: finance1' -H 'x-user-roles: FINANCE'
    ```
 
-7. Check the claim again. The status is `PAID`, and `note` shows the amount paid and the payment reference.
+7. Check the claim again. The status is `PAID`, and `note` shows the amount paid, LKR 21,401.70, and the payment reference.
 
 To try a rejection, complete the manager task with `"approved": false`. The claim ends as `REJECTED`, with the manager's comment in `note`.
 
@@ -124,7 +124,7 @@ To try a rejection, complete the manager task with `"approved": false`. The clai
 
 - `POST /claims` records the claim and starts the `expenseAgent` durable agent with the claim ID as its run ID. `POST /claims/{claimId}/bill` and `POST /claims/{claimId}/reply` send the `bill` and `reply` events to that run, and `GET /claims/{claimId}` returns its status and note.
 - The agent follows the steps and the expense policy in its instructions:
-  - Client entertainment needs the names of everyone who attended and the client's company. Up to 120 per person is reimbursed.
+  - Client entertainment needs the names of everyone who attended and the client's company. Up to LKR 20,000 per person is reimbursed.
   - Alcohol is not reimbursed and is left out of the amount paid.
   - Taxis for business travel are reimbursed with no further detail.
   - The bill's total must match the amount claimed. If it does not, the manager is told.
@@ -140,5 +140,5 @@ To try a rejection, complete the manager task with `"approved": false`. The clai
 ## Limitations
 
 - The bill is given as a file name that already exists in `billDir`. The sample does not handle file uploads.
-- The policy has no currency handling. Its limits are plain numbers that are compared with the bill's amounts as they are.
+- The policy's limit is in LKR, to match the sample bill. Bills in other currencies are not converted.
 - There is no database, authentication, user interface or notification. The manager and finance use the management REST API directly.

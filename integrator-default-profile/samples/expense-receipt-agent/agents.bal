@@ -21,7 +21,7 @@ final workflow:DurableAgent expenseAgent = check new ({
 
         Expense policy:
         - Client entertainment (a meal with customers) needs the names of everyone who
-          attended and the client's company. Up to 120 per person is reimbursed.
+          attended and the client's company. Up to LKR 20,000 per person is reimbursed.
         - Alcohol is not reimbursed: leave it out of the amount paid.
         - Taxis for business travel are reimbursed; no further detail is needed.
         - The bill's total must match the amount claimed; if not, tell the manager.
