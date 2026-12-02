@@ -226,6 +226,16 @@ isolated function findAccessRequest(string requestId) returns AccessRequest? {
     return ();
 }
 
+isolated function pendingAccessRequestsFor(string managerEmail) returns AccessRequest[] {
+    string key = normalizeEmail(managerEmail);
+    lock {
+        AccessRequest[] pending = from AccessRequest request in accessRequests
+            where normalizeEmail(request.managerEmail) == key && request.status == "PENDING"
+            select request.clone();
+        return pending.clone();
+    }
+}
+
 isolated function decideAccessRequest(string requestId, string managerEmail, boolean approve, string? comment)
         returns AccessRequest|NotFoundError|ForbiddenError|ConflictError {
     string key = requestId.trim().toUpperAscii();

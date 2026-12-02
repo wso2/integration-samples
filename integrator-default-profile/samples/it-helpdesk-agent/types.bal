@@ -70,13 +70,6 @@ public type AccessOutcome record {|
     string requestId?;
 |};
 
-public type ApprovalDecision record {|
-    "approve"|"reject" decision;
-    # Email address of the employee's manager; must match the manager on record
-    string managerEmail;
-    string comment?;
-|};
-
 type IdCheckFailures record {|
     time:Utc[] failedAt;
 |};

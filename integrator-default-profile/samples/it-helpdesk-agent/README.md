@@ -95,15 +95,23 @@ Keep the service account key file outside the project.
 
    The agent replies with a request ID, such as `AR-1001`. The request waits for the manager.
 
-7. Approve the request as the employee's manager:
+7. Approve the request as the employee's manager. Managers chat with a separate approval agent:
 
    ```bash
-   curl -X POST http://localhost:9090/approvals/requests/AR-1001/decision \
+   curl -X POST http://localhost:9090/approvals/chat \
      -H "Content-Type: application/json" \
-     -d '{"decision": "approve", "managerEmail": "grace.hall@acme.com", "comment": "Approved for the new project."}'
+     -d '{"sessionId": "m1", "message": "I am grace.hall@acme.com. What is waiting for my approval?"}'
    ```
 
-   To reject the request instead, set `decision` to `reject`.
+   The agent lists the pending requests for that manager. Approve one in the same session:
+
+   ```bash
+   curl -X POST http://localhost:9090/approvals/chat \
+     -H "Content-Type: application/json" \
+     -d '{"sessionId": "m1", "message": "Approve AR-1001. Approved for the new project."}'
+   ```
+
+   To reject it instead, ask the agent to reject it. Only the employee's manager can decide a request, and only once.
 
 8. Ask the agent for the request's status in the same session as step 6:
 
@@ -125,7 +133,7 @@ Keep the service account key file outside the project.
 
    The agent raises an incident ticket and replies with its ID. Ask "Show me all my tickets" in the same session to list them.
 
-10. To use Google Chat, send the same messages as direct messages to the Chat app. Approving a request stays a curl call, as in step 7.
+10. To use Google Chat, send the same messages as direct messages to the Chat app. Managers approve requests through the approval agent, as in step 7.
 
 ## How It Works
 
@@ -140,11 +148,14 @@ Keep the service account key file outside the project.
   - **getTicketStatus**: Returns the status of a ticket
   - **listEmployeeTickets**: Lists the employee's tickets
 - The unlock tool checks the employee ID itself, so the model never sees the ID on record. After three wrong IDs within 15 minutes, it blocks the check for that employee for 15 minutes.
-- Requests reach the integration through two services on the default listener:
-  - **Chat service** (`/helpdesk/chat`): the agent's HTTP chat endpoint
-  - **Approval service** (`/approvals`): managers decide access requests here. Only the employee's manager can decide a request, and only once.
-- Approval here is a plain HTTP call. For an approval that waits for a person, with the approver's role taken from a verified token, see the [Claim Approval Agent](../claim-approval-agent/) sample, which uses a durable agent and a human task.
+- A second agent, the approval agent, serves managers. It has two tools:
+  - **listPendingAccessRequests**: Lists the access requests that wait for a manager
+  - **decideAccessRequestForManager**: Approves or rejects a request. Only the employee's manager can decide a request, and only once.
+- Requests reach the integration through two agent chat services on the default listener:
+  - **Helpdesk chat** (`/helpdesk/chat`): employees chat with the helpdesk agent
+  - **Approval chat** (`/approvals/chat`): managers chat with the approval agent
+- For an approval that waits for a person, with the approver's role taken from a verified token, see the [Claim Approval Agent](../claim-approval-agent/) sample, which uses a durable agent and a human task.
 - The Google Chat trigger listens on port 8000. It checks that each request comes from Google, acknowledges each message at once, and then posts the agent's reply. It is for direct messages only, because the conversation memory is kept per Google Chat space.
 - Employees can see only their own tickets and access requests.
 - In this sample, the employee directory (five employees, in `functions.bal`), access requests and tickets are kept in memory, so replace them with your own systems, such as Microsoft Entra ID and ServiceNow.
-- The agent trusts the email that the employee gives, and the employee ID stands in for real identity verification. The approval service trusts the `managerEmail` in the request. Anyone who knows an email can also trigger that employee's 15-minute block. In production, take both identities from a verified sign-in, and put authentication in front of both services. Expose only port 8000 publicly, because port 9090 serves the HTTP chat and the approval service without authentication. A real deployment would take the employee from the Google Chat sender instead of asking for an email.
+- The agent trusts the email that the employee gives, and the employee ID stands in for real identity verification. The approval agent trusts the email that the manager gives. Anyone who knows an email can also trigger that employee's 15-minute block. In production, take both identities from a verified sign-in, and put authentication in front of both services. Expose only port 8000 publicly, because port 9090 serves both agent chats without authentication. A real deployment would take the employee from the Google Chat sender instead of asking for an email.
