@@ -5,13 +5,34 @@
 
 [ballerina]
 dependencies-toml-version = "2"
-distribution-version = "2201.14.1"
+distribution-version = "2201.14.2"
+
+[[package]]
+org = "ballerina"
+name = "a2a"
+version = "1.0.0"
+dependencies = [
+	{org = "ballerina", name = "auth"},
+	{org = "ballerina", name = "http"},
+	{org = "ballerina", name = "jballerina.java"},
+	{org = "ballerina", name = "jwt"},
+	{org = "ballerina", name = "lang.array"},
+	{org = "ballerina", name = "lang.runtime"},
+	{org = "ballerina", name = "log"},
+	{org = "ballerina", name = "oauth2"},
+	{org = "ballerina", name = "otel"},
+	{org = "ballerina", name = "time"},
+	{org = "ballerina", name = "url"},
+	{org = "ballerina", name = "uuid"},
+	{org = "ballerinai", name = "observe"}
+]
 
 [[package]]
 org = "ballerina"
 name = "ai"
-version = "1.17.0"
+version = "1.18.0"
 dependencies = [
+	{org = "ballerina", name = "a2a"},
 	{org = "ballerina", name = "cache"},
 	{org = "ballerina", name = "constraint"},
 	{org = "ballerina", name = "crypto"},
@@ -123,7 +144,7 @@ dependencies = [
 [[package]]
 org = "ballerina"
 name = "http"
-version = "2.18.2"
+version = "2.18.3"
 dependencies = [
 	{org = "ballerina", name = "auth"},
 	{org = "ballerina", name = "cache"},
@@ -340,6 +361,18 @@ dependencies = [
 
 [[package]]
 org = "ballerina"
+name = "otel"
+version = "1.0.1"
+dependencies = [
+	{org = "ballerina", name = "io"},
+	{org = "ballerina", name = "jballerina.java"},
+	{org = "ballerina", name = "log"},
+	{org = "ballerina", name = "observe"},
+	{org = "ballerina", name = "task"}
+]
+
+[[package]]
+org = "ballerina"
 name = "random"
 version = "1.7.2"
 dependencies = [
@@ -356,9 +389,6 @@ dependencies = [
 	{org = "ballerina", name = "time"},
 	{org = "ballerina", name = "uuid"}
 ]
-modules = [
-	{org = "ballerina", packageName = "task", moduleName = "task"}
-]
 
 [[package]]
 org = "ballerina"
@@ -366,9 +396,6 @@ name = "time"
 version = "2.8.4"
 dependencies = [
 	{org = "ballerina", name = "jballerina.java"}
-]
-modules = [
-	{org = "ballerina", packageName = "time", moduleName = "time"}
 ]
 
 [[package]]
@@ -401,6 +428,15 @@ dependencies = [
 
 [[package]]
 org = "ballerinax"
+name = "asyncapi.native.handler"
+version = "0.5.0"
+dependencies = [
+	{org = "ballerina", name = "jballerina.java"},
+	{org = "ballerinai", name = "observe"}
+]
+
+[[package]]
+org = "ballerinax"
 name = "googleapis.gmail"
 version = "4.2.1"
 dependencies = [
@@ -421,6 +457,25 @@ modules = [
 ]
 
 [[package]]
+org = "ballerinax"
+name = "trigger.google.mail"
+version = "0.12.1"
+dependencies = [
+	{org = "ballerina", name = "http"},
+	{org = "ballerina", name = "lang.runtime"},
+	{org = "ballerina", name = "log"},
+	{org = "ballerina", name = "task"},
+	{org = "ballerina", name = "time"},
+	{org = "ballerina", name = "uuid"},
+	{org = "ballerinai", name = "observe"},
+	{org = "ballerinax", name = "asyncapi.native.handler"},
+	{org = "ballerinax", name = "googleapis.gmail"}
+]
+modules = [
+	{org = "ballerinax", packageName = "trigger.google.mail", moduleName = "trigger.google.mail"}
+]
+
+[[package]]
 org = "wso2"
 name = "email_spoofing_detection_agent"
 version = "0.1.0"
@@ -429,9 +484,8 @@ dependencies = [
 	{org = "ballerina", name = "http"},
 	{org = "ballerina", name = "lang.regexp"},
 	{org = "ballerina", name = "log"},
-	{org = "ballerina", name = "task"},
-	{org = "ballerina", name = "time"},
-	{org = "ballerinax", name = "googleapis.gmail"}
+	{org = "ballerinax", name = "googleapis.gmail"},
+	{org = "ballerinax", name = "trigger.google.mail"}
 ]
 modules = [
 	{org = "wso2", packageName = "email_spoofing_detection_agent", moduleName = "email_spoofing_detection_agent"}
