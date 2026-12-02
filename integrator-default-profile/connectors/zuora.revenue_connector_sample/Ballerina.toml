@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "zuorarevenue"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "ZuoraRevenue"
+
+[build-options]
+sticky = true

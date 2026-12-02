@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "constantcontact"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "Constant Contact"
+
+[build-options]
+sticky = true
