@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "pipedrive"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "Pipedrive"
+
+[build-options]
+sticky = true
