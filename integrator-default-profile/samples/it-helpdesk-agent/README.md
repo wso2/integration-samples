@@ -7,13 +7,16 @@ An IT helpdesk agent that employees chat with in Google Chat or through the HTTP
 ## Prerequisites
 
 - WSO2 Integrator, with the default WSO2 model provider configured. In WSO2 Integrator, run the **Configure default WSO2 model provider** command. It adds the provider's settings to `Config.toml`.
-- A Choreo Cloud knowledge base with the IT articles in `knowledge-base/`. See [Knowledge base setup](#knowledge-base-setup).
+- A Choreo Cloud knowledge base with the IT articles in `knowledge-base/`. See [Knowledge base setup](#knowledge-base-setup). Choreo Cloud does not host the vector store or the embedding model, so you also need:
+  - A vector store, such as a Pinecone index whose dimension matches the embedding model (1536 for OpenAI `text-embedding-3-small`). Don't use hyphens in the index name.
+  - An embedding model key, such as an OpenAI API key.
+  - Access to a Google Drive folder, through an API key and a folder shared by link, or through OAuth.
 
 ## Knowledge base setup
 
 1. Put the eight Markdown files from the `knowledge-base/` folder in a Google Drive folder.
-2. In Choreo Cloud, open **AI Services** > **Knowledge bases** and create a knowledge base. Give it a one-word name, for example `ITHelpdeskKB`. Choose a vector store and an embedding model, and add the Drive folder as its data source.
-3. Click **Ingest** on the data source to load the articles.
+2. In Choreo Cloud, open **AI Services** > **Knowledge bases** and create a knowledge base. Give it a one-word name, for example `ITHelpdeskKB`. Enter your vector store and embedding model, and add the Drive folder as its data source. The sample was tested with OpenAI `text-embedding-3-small`. With another embedding model, check the similarity threshold in `connections.bal`.
+3. Click **Ingest** on the data source to load the articles. Wait until the data source shows its last sync time before you run the agent.
 4. On the knowledge base's **Connect to KB** tab, copy the service URL. Then open the KB Service and generate an API key under **Consume integration**. Use both in the configuration below.
 
 ## Google Chat setup
@@ -133,7 +136,7 @@ Keep the service account key file outside the project.
 
    The agent raises an incident ticket and replies with its ID. Ask "Show me all my tickets" in the same session to list them.
 
-10. To use Google Chat, send the same messages as direct messages to the Chat app. Managers approve requests through the approval agent, as in step 7.
+10. To use Google Chat, send the same messages as direct messages to the Chat app. The approval agent is reached only over HTTP, so managers still use the calls in step 7.
 
 ## How It Works
 
@@ -158,4 +161,4 @@ Keep the service account key file outside the project.
 - The Google Chat trigger listens on port 8000. It checks that each request comes from Google, acknowledges each message at once, and then posts the agent's reply. It is for direct messages only, because the conversation memory is kept per Google Chat space.
 - Employees can see only their own tickets and access requests.
 - In this sample, the employee directory (five employees, in `functions.bal`), access requests and tickets are kept in memory, so replace them with your own systems, such as Microsoft Entra ID and ServiceNow.
-- The agent trusts the email that the employee gives, and the employee ID stands in for real identity verification. The approval agent trusts the email that the manager gives. Anyone who knows an email can also trigger that employee's 15-minute block. In production, take both identities from a verified sign-in, and put authentication in front of both services. Expose only port 8000 publicly, because port 9090 serves both agent chats without authentication. A real deployment would take the employee from the Google Chat sender instead of asking for an email.
+- The agent trusts the email that the employee gives, and the employee ID stands in for real identity verification. The approval agent trusts the email that the manager gives, so anyone who can reach it and types a manager's email can list and decide that manager's requests, including their own. Anyone who knows an email can also trigger that employee's 15-minute block. In production, take both identities from a verified sign-in, and put authentication in front of both services. Expose only port 8000 publicly, because port 9090 serves both agent chats without authentication. A real deployment would take the employee from the Google Chat sender instead of asking for an email.

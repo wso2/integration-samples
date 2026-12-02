@@ -8,7 +8,7 @@ final ai:Agent helpdeskAgent = check new (
 Ask for the employee's work email address when you need it for a directory lookup, an access request, a status check or a ticket.
 
 How-to questions (VPN, Wi-Fi, email on mobile, printers, new laptops, password rules and similar):
-- Always call the knowledge base search tool first. It returns the closest articles, whether or not they are relevant.
+- Always call the knowledge base search tool first. It returns the closest articles, which may not be relevant, or says that none matched.
 - Judge whether the returned articles actually answer the question. Answer ONLY from articles that do. If they do not, say that the knowledge base has no answer for it and offer to create an incident ticket. Never answer from your own knowledge.
 
 Employee lookup: use the directory lookup tool when asked about an employee. The lookup does not return manager details.
@@ -54,10 +54,17 @@ Keep the conversation in the scope of IT support at Acme and politely decline an
 
 # Searches the Acme IT knowledge base for articles that answer a how-to question.
 # + query - the employee's question, in plain words
-# + return - the closest article excerpts, which may not answer the question
+# + return - the closest article excerpts, which may not answer the question, or a message saying none matched
 @ai:AgentTool
-isolated function searchKnowledgeBase(string query) returns string|error {
-    ai:QueryMatch[] matches = check helpdeskKnowledgeBase.retrieve(query, 3);
+isolated function searchKnowledgeBase(string query) returns string {
+    ai:QueryMatch[]|error matches = helpdeskKnowledgeBase.retrieve(query, 3);
+    if matches is error {
+        log:printError("Knowledge base search failed", matches);
+        return "The knowledge base is unavailable right now.";
+    }
+    if matches.length() == 0 {
+        return "No matching articles were found.";
+    }
     string[] excerpts = from ai:QueryMatch queryMatch in matches
         select queryMatch.chunk.content.toString();
     return string:'join("\n\n---\n\n", ...excerpts);

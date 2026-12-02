@@ -231,7 +231,7 @@ isolated function pendingAccessRequestsFor(string managerEmail) returns AccessRe
     lock {
         AccessRequest[] pending = from AccessRequest request in accessRequests
             where normalizeEmail(request.managerEmail) == key && request.status == "PENDING"
-            select request.clone();
+            select request;
         return pending.clone();
     }
 }
