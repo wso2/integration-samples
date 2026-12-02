@@ -156,3 +156,15 @@ isolated function isIpv6(string candidate) returns boolean {
 isolated function textOrDefault(json value, string default) returns string {
     return value is string && value != "" ? value : default;
 }
+
+# Checks that the Gmail callback URL uses HTTPS, which Pub/Sub requires for push endpoints, so that a wrong URL fails
+# at startup with a clear message instead of with an error from Google.
+#
+# + url - The value of the gmailCallbackUrl configurable
+# + return - The URL, or an error if it does not start with https://
+isolated function requireHttpsUrl(string url) returns string|error {
+    if !url.startsWith("https://") {
+        return error(string `gmailCallbackUrl must be an HTTPS URL that starts with https://, but it is "${url}"`);
+    }
+    return url;
+}

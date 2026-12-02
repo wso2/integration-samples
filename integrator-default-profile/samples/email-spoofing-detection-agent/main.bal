@@ -46,10 +46,23 @@ service /email\-header\-analyzer on httpDefaultListener {
 // which must be a public HTTPS URL that forwards to port 8090.
 // Note: the WSO2 default model provider token expires 1 hour after you click Run. After that, model calls fail
 // until you stop the integration and click Run again (debug Restart keeps the old token). See README.md.
-listener mail:Listener mailListener = new ({clientId: gmailClientId, clientSecret: gmailClientSecret, refreshToken: gmailRefreshToken, refreshUrl: "https://oauth2.googleapis.com/token", project: gcpProject, callbackURL: gmailCallbackUrl}, 8090);
+listener mail:Listener mailListener = new (
+    {
+        clientId: gmailClientId,
+        clientSecret: gmailClientSecret,
+        refreshToken: gmailRefreshToken,
+        refreshUrl: "https://oauth2.googleapis.com/token",
+        project: gcpProject,
+        callbackURL: check requireHttpsUrl(gmailCallbackUrl)
+    },
+    8090
+);
 
 service mail:GmailService on mailListener {
     remote function onNewEmail(mail:Message message) returns error? {
+        // Analyze in a new strand, so that the Pub/Sub push is acknowledged at once. Emails that arrive close together
+        // run the agent concurrently. That is safe: ai:Agent is an isolated class, and with memory = () the runs share
+        // no chat history.
         _ = start self.runAgentOnNewEmail(message);
     }
 
@@ -72,6 +85,11 @@ service mail:GmailService on mailListener {
     }
 
     function runAgentOnNewEmail(mail:Message message) {
+        // Validate the ID the same way as the HTTP service does before it goes into the prompt.
+        if !re `[0-9A-Za-z]{1,64}`.isFullMatch(message.id) {
+            log:printError("Unexpected Gmail message ID format", messageId = message.id);
+            return;
+        }
         // Only the message ID reaches the agent. The email itself is untrusted, so its content never goes into the prompt.
         json|error result = emailSecurityAgent.run(string `Analyze the email with this Gmail message ID: ${message.id}`);
         if result is error {
