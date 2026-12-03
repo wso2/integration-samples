@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "commercetools_pricingdiscount_integration"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "commercetools_pricingdiscount_integration"
+
+[build-options]
+sticky = true
