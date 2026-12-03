@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "apideck_accounting"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "apideck_accounting"
+
+[build-options]
+sticky = true
