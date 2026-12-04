@@ -24,7 +24,11 @@ Before running this automation, you need:
 ### Salesforce Setup
 
 1. A Salesforce account with API access
-2. An existing Salesforce Analytics Report ID (e.g., `00O5g000007QtXXEA0`)
+2. An existing Salesforce Analytics Report ID (e.g., `00O5g000007QtXXEA0`). The report must:
+   - Use the **Opportunities** report type in **Summary** format
+   - Summarize **Amount** (Sum) and include a record count. Metrics are matched by their column labels (for example, "Amount", "Closed", "Won", "Pipeline"), so keep the default labels
+   - Be grouped by **Opportunity Owner** if you enable `includePerRepBreakdown`
+   - Be saved in a folder the integration user can access (for example, Public Reports). Otherwise the Analytics API returns `403 Forbidden`
 3. OAuth2 credentials:
    - Client ID
    - Client Secret
@@ -67,6 +71,19 @@ The following configurations are required to connect to Salesforce and Mailchimp
 - `timePeriod` - Report period: `monthly` (default), `quarterly`, or `yearly`
 - `comparisonPeriod` - Comparison type: `MoM` (default) or `YoY`
 - `includePerRepBreakdown` - Include per-rep performance breakdown (default: false)
+
+These are top-level settings. In `Config.toml`, put them above the `[salesforceConfig]` and `[mailchimpConfig]` sections; otherwise they are read as part of that section and the defaults are used:
+
+```toml
+timePeriod = "quarterly"
+comparisonPeriod = "YoY"
+includePerRepBreakdown = true
+
+[salesforceConfig]
+...
+```
+
+The report runs with its saved filters, and `timePeriod` sets the period dates shown in the email. Set the report's date filter (for example, Close Date = Last Month) to match `timePeriod`.
 
 ## Deploying on **WSO2 Integration Platform**
 
