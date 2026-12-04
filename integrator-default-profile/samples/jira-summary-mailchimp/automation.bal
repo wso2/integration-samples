@@ -5,23 +5,32 @@ public function main() returns error? {
     do {
         log:printInfo("Fetching issues from Jira");
 
-        jira:SearchAndReconcileResults searchResults = check jiraClient->/api/'3/search/jql.get(jql = jiraConfig.jqlQuery, fields = ["key"]);
-        jira:IssueBean[]? matchedIssues = searchResults.issues;
-
         Issue[] issues = [];
+        string? nextPageToken = ();
 
-        if matchedIssues is jira:IssueBean[] {
-            foreach jira:IssueBean matchedIssue in matchedIssues {
+        // The search returns results in pages; follow nextPageToken until the last page
+        while true {
+            jira:SearchAndReconsileIssuesUsingJqlQueries query = {
+                jql: jiraConfig.jqlQuery,
+                fields: ["key", "summary", "status", "priority", "assignee", "project", "duedate", "updated"]
+            };
+            if nextPageToken is string {
+                query.nextPageToken = nextPageToken;
+            }
+            jira:SearchAndReconcileResults searchResults = check jiraClient->/api/'3/search/jql.get({}, query);
+
+            foreach jira:IssueBean matchedIssue in searchResults.issues ?: [] {
                 string? key = matchedIssue.key;
-                if key is string {
-                    jira:IssueBean issueDetails = check jiraClient->/api/'3/issue/[key].get();
-
-                    record {|anydata...;|}? fields = issueDetails.fields;
-                    if fields is record {|anydata...;|} {
-                        Issue issue = check mapToIssue(key, fields);
-                        issues.push(issue);
-                    }
+                record {|anydata...;|}? fields = matchedIssue.fields;
+                if key is string && fields is record {|anydata...;|} {
+                    Issue issue = check mapToIssue(key, fields);
+                    issues.push(issue);
                 }
+            }
+
+            nextPageToken = searchResults.nextPageToken;
+            if nextPageToken is () {
+                break;
             }
         }
 
