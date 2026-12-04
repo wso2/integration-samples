@@ -21,7 +21,7 @@ Before running this integration, you need:
 1. A Shopify account and administrative access to create Webhooks.
 2. Webhook Credentials:
   - Proceed to **Settings > Notifications > Webhooks** in the Shopify Admin Dashboard.
-  - Create a new webhook for your desired event (`orders/fulfilled`).
+  - Create a webhook for the event that matches `orderStatusTrigger`: `orders/paid` for `PAID` (the default), `orders/fulfilled` for `FULFILLED`, or both for `COMPLETED`.
   - Set the Endpoint URL to the generated webhook URL of this integration after deployment.
   - Scroll down and copy your **Webhook Signing Secret**.
 
@@ -35,7 +35,11 @@ Before running this integration, you need:
   - Refresh Token
   - Company ID (Realm ID)
 
-This integration uses refresh token flow for auth. [Learn how to set up QuickBooks OAuth](https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization/oauth-2.0).
+4. QuickBooks items for every product the integration syncs. The integration does not create items, so each order line must resolve to an existing item:
+  - Map each Shopify SKU to a QuickBooks item ID in `productMappingJson`, or create an item whose **Name** is exactly the SKU.
+  - Create a **Service** item named `Shipping` and one named `Discount` for shipping charges and discounts, or set `shippingItemName` and `discountItemName` to items you already have.
+
+This integration uses refresh token flow for auth. [Learn how to set up QuickBooks OAuth](https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization/oauth-2.0). For testing, the [OAuth 2.0 Playground](https://developer.intuit.com/app/developer/playground) returns both the refresh token and the Realm ID after you connect your sandbox company.
 
 ## Configuration
 
@@ -51,15 +55,15 @@ The following configurations are required to connect to Shopify and QuickBooks.
 - `clientSecret` - Your QuickBooks OAuth2 client secret
 - `refreshToken` - Your QuickBooks OAuth2 refresh token
 - `realmId` - Your QuickBooks Company ID (Realm ID)
-- `serviceUrl` - QuickBooks API base URL (required, no default). Use `https://sandbox-quickbooks.api.intuit.com` for sandbox or `https://quickbooks.api.intuit.com` for production
+- `serviceUrl` - QuickBooks API base URL (required, no default). Use `https://sandbox-quickbooks.api.intuit.com` for sandbox or `https://quickbooks.api.intuit.com` for production. Don't add `/v3`; the integration adds it, and a doubled `/v3/v3` path returns `404 Not Found`
 
 
 ### Additional Settings
 
 - `transactionType` - Type of QB transaction to create (`SALES_RECEIPT` or `INVOICE`)
-- `orderStatusTrigger` - Order status to sync on (FULFILLED, PAID, COMPLETED)
+- `orderStatusTrigger` - Order status to sync on (default: `PAID`). `PAID` requires the order's `financial_status` to be `paid`, `FULFILLED` requires `fulfillment_status` to be `fulfilled`, and `COMPLETED` requires both. Shopify's **Send test notification** order is not paid, so it is skipped with `PAID`; test with a real order in a development store
 - `createCustomerIfNotFound` - Auto-create QB customers if not found
-- `productMappingJson` - JSON string mapping Shopify SKUs to QuickBooks Item IDs (e.g., `{"SKU-123": "qb-item-id-456"}`)
+- `productMappingJson` - JSON string mapping Shopify SKUs to QuickBooks Item IDs (e.g., `{"SKU-123": "qb-item-id-456"}`). SKUs that aren't mapped are looked up as a QuickBooks item with the same Name
 - `shippingItemName` - Name of the QuickBooks item to use for shipping charges (default: "Shipping")
 - `discountItemName` - Name of the QuickBooks item to use for discount line items (default: "Discount")
 - `taxConfig` - Tax code configuration including default tax code and tax mapping JSON
