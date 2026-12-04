@@ -19,6 +19,7 @@
     - Refresh URL
     - Base URL (your Salesforce instance URL, without a trailing slash, e.g. `https://your-instance.salesforce.com`)
 3. Change Data Capture must be enabled for the **Opportunity** object in Salesforce Setup
+4. The **Opportunity** object must have a custom text field with the API name `MainCompetitors__c`, which the integration reads for the competitor details in the message. Developer Edition orgs include it as **Main Competitor(s)**. In other orgs, create it under **Setup → Object Manager → Opportunity → Fields & Relationships**, or the Opportunity query fails with `INVALID_FIELD` and no notification is sent.
 
 This integration uses refresh token flow for auth. [Learn how to set up Salesforce OAuth](https://help.salesforce.com/s/articleView?id=xcloud.create_a_local_external_client_app.htm&type=5).
 

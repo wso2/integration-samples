@@ -26,6 +26,7 @@ Before running this integration, you need:
    - Refresh URL
    - Base URL (your Salesforce instance URL)
 3. Opportunity Change Events must be enabled in your Salesforce org
+4. The **Opportunity** object must have a custom text field with the API name `MainCompetitors__c`, which the integration reads for the competitor details in the message. Developer Edition orgs include it as **Main Competitor(s)**. In other orgs, create it under **Setup → Object Manager → Opportunity → Fields & Relationships**, or the Opportunity query fails with `INVALID_FIELD` and no notification is sent.
 
 This integration uses refresh token flow for auth. [Learn how to set up Salesforce OAuth](https://help.salesforce.com/s/articleView?id=xcloud.create_a_local_external_client_app.htm&type=5).
 
@@ -81,7 +82,7 @@ The following configurations are required to connect to Salesforce and Slack.
 
 1. Sign in to your WSO2 Cloud account.
 2. Create a new Integration and follow instructions in [WSO2 Cloud Documentation](https://wso2.com/devant/docs/references/import-a-repository/) to import this repository.
-3. Select the **Technology** as `WSO2 Integrator: BI`.
+3. Select the **Technology** as `WSO2 Integrator`.
 4. Choose the **Integration** Type as `Event Integration` and click **Create**.
 5. Once the build is successful, click **Configure to Continue** and set up the required environment variables for Salesforce and Slack credentials.
 6. Configure the business logic settings:

@@ -53,7 +53,7 @@ The following configurations are required to connect GitHub and Google Chat.
 
 1. Sign in to your WSO2 Cloud account.
 2. Create a new Integration and follow instructions in [WSO2 Cloud Documentation](https://wso2.com/devant/docs/references/import-a-repository/) to import this repository.
-3. Select the **Technology** as `WSO2 Integrator: BI`.
+3. Select the **Technology** as `WSO2 Integrator`.
 4. Choose the **Integration** Type as `Automation` and click **Create**.
 5. Once the build is successful, click **Configure to Continue** and set up the required environment variables for Salesforce and Google Sheets credentials.
 6. Click **Schedule** to schedule the automation.

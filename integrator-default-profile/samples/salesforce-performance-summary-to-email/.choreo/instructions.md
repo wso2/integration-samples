@@ -39,6 +39,9 @@ This automation uses refresh token flow for auth. [Learn how to set up Salesforc
     - Navigate to **Settings > API Keys**
     - Click **Create New Key** and give it a description
     - Copy the generated API key
+3. A verified sending domain
+    - Add a domain you own under **Settings** > **Domains** > **Sending Domains**, verify it, and add its DKIM and SPF records
+    - The sender email must be an address on that domain. Mail from unverified or free domains such as gmail.com is rejected as `unsigned`
 
 [Learn how to get Mailchimp Transactional API Keys](https://mailchimp.com/developer/transactional/guides/quick-start/#generate-your-api-key).
 

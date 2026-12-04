@@ -42,6 +42,7 @@ This automation uses refresh token flow for auth. [Learn how to set up Salesforc
 
 1. A Mailchimp Transactional (Mandrill) account
 2. API Key from Mailchimp Transactional
+3. A verified sending domain you own, with its DKIM and SPF records, added under **Settings → Domains → Sending Domains**. `fromEmail` must be an address on that domain. Mail from unverified or free domains such as gmail.com is rejected as `unsigned`.
 
 [Learn how to get Mailchimp Transactional API Keys](https://mailchimp.com/developer/transactional/guides/quick-start/#generate-your-api-key).
 
@@ -60,8 +61,8 @@ The following configurations are required to connect to Salesforce and Mailchimp
 
 ### Mailchimp Configurations
 
-- `mandrilApiKey` - Your Mailchimp Transactional API key
-- `fromEmail` - Sender email address
+- `mandrillApiKey` - Your Mailchimp Transactional API key
+- `fromEmail` - Sender email address on your verified sending domain
 - `fromName` - Sender display name (default: "Salesforce Performance Report")
 - `recipientEmails` - Array of email addresses to receive the report
 - `subjectTemplate` - Email subject template (default: "Monthly Salesforce Performance Summary - {{month}} {{year}}")
@@ -89,7 +90,7 @@ The report runs with its saved filters, and `timePeriod` sets the period dates s
 
 1. Sign in to your WSO2 Integration Platform account.
 2. Create a new Integration and follow instructions in the [Documentation](https://wso2.com/devant/docs/references/import-a-repository/) to import this repository.
-3. Select the **Technology** as `WSO2 Integrator: BI`.
+3. Select the **Technology** as `WSO2 Integrator`.
 4. Choose the **Integration** Type as `Automation` and click **Create**.
 5. Once the build is successful, click **Configure to Continue** and set up all required configuration values, including Salesforce configurations, Mailchimp configurations, and the email sender/recipient settings.
 6. Click **Schedule** to schedule the automation.

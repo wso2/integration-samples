@@ -2,12 +2,12 @@
 
 ## Description
 
-This prebuilt integration automatically synchronizes Shopify orders to QuickBooks Online as transactions (e.g. Sales Receipts or Invoices). By listening for Shopify order webhooks, it enables real-time synchronization, mapping Shopify line items, shipping charges, and discounts accurately into QuickBooks to ensure consistent financial records.
+This prebuilt integration automatically synchronizes Shopify orders to QuickBooks Online as Invoices. By listening for Shopify order webhooks, it enables real-time synchronization, mapping Shopify line items, shipping charges, and discounts accurately into QuickBooks to ensure consistent financial records.
 
 ### What It Does
 
 - Receives real-time order notifications from Shopify when orders are fulfilled or paid
-- Automatically creates Sales Receipts or Invoices in QuickBooks for each qualifying order
+- Automatically creates an Invoice in QuickBooks for each qualifying order
 - Looks up existing QuickBooks customers by email or creates new ones automatically
 - Maps Shopify products to QuickBooks items, including shipping charges, discounts, and tax codes
 - Quarantines unprocessable orders for manual review without interrupting other syncs
@@ -60,7 +60,7 @@ The following configurations are required to connect to Shopify and QuickBooks.
 
 ### Additional Settings
 
-- `transactionType` - Type of QB transaction to create (`SALES_RECEIPT` or `INVOICE`)
+- `transactionType` - `INVOICE` (default) creates an Invoice due in 30 days; `SALES_RECEIPT` creates an Invoice with no due date, because the QuickBooks connector cannot create Sales Receipts
 - `orderStatusTrigger` - Order status to sync on (default: `PAID`). `PAID` requires the order's `financial_status` to be `paid`, `FULFILLED` requires `fulfillment_status` to be `fulfilled`, and `COMPLETED` requires both. Shopify's **Send test notification** order is not paid, so it is skipped with `PAID`; test with a real order in a development store
 - `createCustomerIfNotFound` - Auto-create QB customers if not found
 - `productMappingJson` - JSON string mapping Shopify SKUs to QuickBooks Item IDs (e.g., `{"SKU-123": "qb-item-id-456"}`). SKUs that aren't mapped are looked up as a QuickBooks item with the same Name
@@ -73,7 +73,7 @@ The following configurations are required to connect to Shopify and QuickBooks.
 
 1. Sign in to your WSO2 Cloud account.
 2. Create a new Integration and follow instructions in [WSO2 Cloud Documentation](https://wso2.com/devant/docs/references/import-a-repository/) to import this repository.
-3. Select the **Technology** as `WSO2 Integrator: BI`.
+3. Select the **Technology** as `WSO2 Integrator`.
 4. Choose the **Integration** Type as `Integration as API` and click **Create**.
 5. Once the build is successful, click **Configure to Continue** and set up the required environment variables for Shopify and QuickBooks credentials.
 6. Copy the **Webhook URL** provided by the WSO2 Cloud platform and enter it in your Shopify webhook configuration.

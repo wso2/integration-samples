@@ -2,7 +2,7 @@
 
 ## Description
 
-This integration reads Salesforce Lead records and syncs them to Google Sheets on a schedule. It supports configurable filters, field mapping, sync modes, incremental tracking, and optional sheet splitting for reporting.
+This integration reads Salesforce Lead records and syncs them to Google Sheets on a schedule. It supports configurable filters, field mapping, sync modes, and optional sheet splitting for reporting.
 
 ## What It Does
 
@@ -45,19 +45,19 @@ This integration uses refresh token flow for auth. [Learn how to Develop on Goog
 
 The following configurations are required to connect to Salesforce and Google Sheets.
 
-### Salesforce Credentials
+### Salesforce Credentials (`salesforceConfig`)
 
-- `salesforceRefreshToken` - Salesforce OAuth2 refresh token
-- `salesforceClientId` - Salesforce OAuth2 client ID
-- `salesforceClientSecret` - Salesforce OAuth2 client secret
-- `salesforceRefreshUrl` - Salesforce OAuth2 token endpoint (for example, `https://login.salesforce.com/services/oauth2/token`)
-- `salesforceBaseUrl` - Salesforce instance URL
+- `salesforceConfig.refreshToken` - Salesforce OAuth2 refresh token
+- `salesforceConfig.clientId` - Salesforce OAuth2 client ID
+- `salesforceConfig.clientSecret` - Salesforce OAuth2 client secret
+- `salesforceConfig.refreshUrl` - Salesforce OAuth2 token endpoint (for example, `https://login.salesforce.com/services/oauth2/token`)
+- `salesforceConfig.baseUrl` - Salesforce instance URL
 
-### Google Credentials
+### Google Credentials (`googleConfig`)
 
-- `googleRefreshToken` - Google OAuth2 refresh token
-- `googleClientId` - Google OAuth2 client ID
-- `googleClientSecret` - Google OAuth2 client secret
+- `googleConfig.refreshToken` - Google OAuth2 refresh token
+- `googleConfig.clientId` - Google OAuth2 client ID
+- `googleConfig.clientSecret` - Google OAuth2 client secret
 
 ### Runtime Configurations
 
@@ -67,8 +67,8 @@ The following configurations are required to connect to Salesforce and Google Sh
 - `soqlFilter` - Additional SOQL condition fragment (without `WHERE`)
 - `timeframe` - Date window filter (`ALL`, `YESTERDAY`, `LAST_WEEK`, `LAST_MONTH`, `LAST_YEAR`)
 - `includeConverted` - Include converted leads when set to `true`
-- `syncMode` - Sync strategy: `APPEND`, `FULL_REPLACE`, `UPSERT_BY_EMAIL`
-- `splitBy` - Split output across multiple sheets by a selected field
+- `syncMode` - Sync strategy: `APPEND`, `FULL_REPLACE`, `UPSERT_BY_EMAIL`. With an existing `spreadsheetId`, `FULL_REPLACE` deletes every sheet in the spreadsheet, so use one dedicated to this integration
+- `splitBy` - Split output across multiple sheets by a selected field. Don't combine it with `FULL_REPLACE`: only the last group's sheet remains
 - `timezone` - Timezone used for timestamp generation
 - `enableAutoFormat` - Enables built-in sheet formatting behavior
 
@@ -76,7 +76,7 @@ The following configurations are required to connect to Salesforce and Google Sh
 
 1. Sign in to your WSO2 Cloud account.
 2. Create a new Integration and follow instructions in [WSO2 Cloud Documentation](https://wso2.com/devant/docs/references/import-a-repository/) to import this repository.
-3. Select the **Technology** as `WSO2 Integrator: BI`.
+3. Select the **Technology** as `WSO2 Integrator`.
 4. Choose the **Integration** Type as `Automation` and click **Create**.
 5. Once the build is successful, click **Configure to Continue** and set up the required environment variables for Salesforce and Google Sheets credentials.
 6. Click **Schedule** to schedule the automation.

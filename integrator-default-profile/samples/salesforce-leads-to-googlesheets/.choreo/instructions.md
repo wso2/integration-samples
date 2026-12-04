@@ -3,7 +3,6 @@
 - Fetches Salesforce Lead records with configurable filters and export field selection
 - Writes results to Google Sheets by creating a new spreadsheet or targeting an existing one
 - Supports `APPEND`, `FULL_REPLACE`, and `UPSERT_BY_EMAIL` sync behaviors
-- Can run incremental syncs using `LastModifiedDate` and `lastSyncTimestamp`
 - Can split output into multiple sheets using a selected lead field such as `LeadSource` or `Status`
 
 <details>
@@ -71,20 +70,19 @@ This integration uses refresh token flow for auth. [Learn how to Develop on Goog
 
 7. `syncMode`
     - Output write strategy: `APPEND`, `FULL_REPLACE`, `UPSERT_BY_EMAIL`. Default: `APPEND`.
+    - **Warning:** with an existing `spreadsheetId`, `FULL_REPLACE` deletes **every** sheet in that spreadsheet, not only the one it writes. Use a spreadsheet dedicated to this integration.
 
 8. `includeConverted`
     - Set `true` to include converted leads in results. Default: `false` (converted leads are excluded when unset).
 
-9. `enableIncrementalSync` and `lastSyncTimestamp`
-    - Use together to fetch only leads modified after a given timestamp.
-
-10. `splitBy`
+9. `splitBy`
     - Splits rows into separate sheets by a chosen field (e.g., `Status`, `LeadSource`).
     - Default: `""` (no splitting).
     - When empty or unset, all rows are written to the primary sheet instead of separate sheets.
     - Example: `splitBy: "Status"` creates separate sheets per status, while `splitBy: ""` keeps all rows in a single sheet.
+    - Don't combine it with `syncMode: FULL_REPLACE`. Each group's sheet deletes the sheets written before it, so only the last group's sheet remains.
 
-11. `enableAutoFormat`
+10. `enableAutoFormat`
     - Default: `true`.
     - Enables the integration's sheet-formatting hook.
     - Current behavior logs formatting guidance and keeps headers in the first row.

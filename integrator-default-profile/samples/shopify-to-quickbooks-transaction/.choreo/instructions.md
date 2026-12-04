@@ -3,7 +3,7 @@
 - Listens for Shopify order webhooks (e.g., `orders/fulfilled` or `orders/paid`)
 - Looks up or automatically creates QuickBooks customers based on Shopify buyer data
 - Maps Shopify line items to corresponding QuickBooks products
-- Creates QuickBooks Sales Receipts or Invoices with accurate shipping, discounts, and taxes
+- Creates QuickBooks Invoices with accurate shipping, discounts, and taxes
 
 <details>
 <summary>Shopify Setup Guide</summary>
@@ -20,7 +20,7 @@ The following should be done after deploying the integration, and the endpoint U
     - **Event**: Select the event that matches `orderStatusTrigger`: **Order payment** for `PAID` (default), **Order fulfillment** for `FULFILLED`, or create one webhook for each for `COMPLETED`.
     - **Format**: Choose **JSON** as the format for the webhook payload.
     - **URL**: Enter the deployed integration's endpoint URL
-4. Go back to the Integration Overview page, and click on **Configure Security**. Disable **OAuth2** and click on **Apply**.
+4. Go back to the Integration Overview page, and click on **Configure Security**. Deselect the **API Key** option and click on **Apply**.
 </details>
 
 <details>
@@ -49,9 +49,9 @@ This integration uses refresh token flow for auth. [Learn how to set up QuickBoo
 <summary>Additional Configurations</summary>
 
 1. `transactionType`
-    - The type of QuickBooks transaction to generate. Possible values:
-        - `INVOICE` (default)
-        - `SALES_RECEIPT`
+    - How the QuickBooks transaction is created. Possible values:
+        - `INVOICE` (default): an Invoice due 30 days after the order date
+        - `SALES_RECEIPT`: an Invoice with no due date. The QuickBooks connector can't create Sales Receipts, so no Sales Receipt is created
 2. `orderStatusTrigger`
     - The status of the Shopify order that triggers the sync. Possible values:
         - `PAID` (default): the order's `financial_status` is `paid`
