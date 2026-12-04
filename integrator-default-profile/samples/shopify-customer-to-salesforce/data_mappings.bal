@@ -36,6 +36,8 @@ public function mapShopifyCustomerToSalesforceContact(
         json|error provinceJson = defaultAddressJson.province;
         json|error zipJson = defaultAddressJson.zip;
         json|error countryJson = defaultAddressJson.country;
+        json|error provinceCodeJson = defaultAddressJson.province_code;
+        json|error countryCodeJson = defaultAddressJson.country_code;
         json|error phoneJson = defaultAddressJson.phone;
         
         if address1Json is string {
@@ -56,7 +58,13 @@ public function mapShopifyCustomerToSalesforceContact(
             contact.MailingCity = cityJson;
         }
         
-        if provinceJson is string {
+        // With State and Country/Territory Picklists, Salesforce only accepts names that match
+        // its picklist exactly, so send the ISO codes instead
+        if salesforceConfig.stateAndCountryPicklistsEnabled {
+            if provinceCodeJson is string && provinceCodeJson != "" {
+                contact.MailingStateCode = provinceCodeJson;
+            }
+        } else if provinceJson is string {
             contact.MailingState = provinceJson;
         }
         
@@ -64,7 +72,11 @@ public function mapShopifyCustomerToSalesforceContact(
             contact.MailingPostalCode = zipJson;
         }
         
-        if countryJson is string {
+        if salesforceConfig.stateAndCountryPicklistsEnabled {
+            if countryCodeJson is string && countryCodeJson != "" {
+                contact.MailingCountryCode = countryCodeJson;
+            }
+        } else if countryJson is string {
             contact.MailingCountry = countryJson;
         }
         

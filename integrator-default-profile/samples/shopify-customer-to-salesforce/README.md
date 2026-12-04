@@ -50,6 +50,7 @@ The following configurations are required for the integration:
 - `clientSecret` - Your Salesforce OAuth2 client secret
 - `refreshUrl` - Salesforce OAuth2 token endpoint (e.g., `https://your-instance.salesforce.com/services/oauth2/token`)
 - `baseUrl` - Your Salesforce instance URL (e.g., `https://your-instance.salesforce.com`)
+- `stateAndCountryPicklistsEnabled` - Optional. Whether State and Country/Territory Picklists are enabled in your Salesforce org (default: `true`). When enabled, the mailing state and country are sent as ISO codes; set it to `false` to send the names instead
 
 ## Deploying on **WSO2 Cloud**
 

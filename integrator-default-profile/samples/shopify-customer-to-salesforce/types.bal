@@ -57,6 +57,8 @@ public type SalesforceContact record {
     string MailingState?;
     string MailingPostalCode?;
     string MailingCountry?;
+    string MailingStateCode?;
+    string MailingCountryCode?;
     
     // Other address
     string OtherStreet?;
