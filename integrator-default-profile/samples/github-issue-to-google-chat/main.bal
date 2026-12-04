@@ -1,7 +1,7 @@
-import ballerinax/trigger.github;
+import ballerinax/github.trigger as github;
 
 service github:IssuesService on githubListener {
-    remote function onOpened(github:IssuesEvent payload) returns error|() {
+    remote function onIssuesOpened(github:IssuesPayload payload) returns error|() {
         do {
         } on fail error err {
             // handle error
@@ -9,7 +9,7 @@ service github:IssuesService on githubListener {
         }
     }
 
-    remote function onClosed(github:IssuesEvent payload) returns error|() {
+    remote function onIssuesClosed(github:IssuesPayload payload) returns error|() {
         do {
         } on fail error err {
             // handle error
@@ -17,7 +17,7 @@ service github:IssuesService on githubListener {
         }
     }
 
-    remote function onReopened(github:IssuesEvent payload) returns error|() {
+    remote function onIssuesReopened(github:IssuesPayload payload) returns error|() {
         do {
         } on fail error err {
             // handle error
@@ -25,7 +25,7 @@ service github:IssuesService on githubListener {
         }
     }
 
-    remote function onAssigned(github:IssuesEvent payload) returns error|() {
+    remote function onIssuesAssigned(github:IssuesPayload payload) returns error|() {
         do {
         } on fail error err {
             // handle error
@@ -33,7 +33,7 @@ service github:IssuesService on githubListener {
         }
     }
 
-    remote function onUnassigned(github:IssuesEvent payload) returns error|() {
+    remote function onIssuesUnassigned(github:IssuesPayload payload) returns error|() {
         do {
         } on fail error err {
             // handle error
@@ -41,7 +41,7 @@ service github:IssuesService on githubListener {
         }
     }
 
-    remote function onLabeled(github:IssuesEvent payload) returns error|() {
+    remote function onIssuesLabeled(github:IssuesPayload payload) returns error|() {
         do {
             github:Label? label = payload.label;
             if label is github:Label {
@@ -64,11 +64,44 @@ service github:IssuesService on githubListener {
         }
     }
 
-    remote function onUnlabeled(github:IssuesEvent payload) returns error|() {
+    remote function onIssuesUnlabeled(github:IssuesPayload payload) returns error|() {
         do {
         } on fail error err {
             // handle error
             return error("unhandled error", err);
         }
+    }
+
+    remote function onIssuesEdited(github:IssuesPayload payload) returns error|() {
+    }
+
+    remote function onIssuesDeleted(github:IssuesPayload payload) returns error|() {
+    }
+
+    remote function onIssuesTransferred(github:IssuesPayload payload) returns error|() {
+    }
+
+    remote function onIssuesPinned(github:IssuesPayload payload) returns error|() {
+    }
+
+    remote function onIssuesUnpinned(github:IssuesPayload payload) returns error|() {
+    }
+
+    remote function onIssuesLocked(github:IssuesPayload payload) returns error|() {
+    }
+
+    remote function onIssuesUnlocked(github:IssuesPayload payload) returns error|() {
+    }
+
+    remote function onIssuesMilestoned(github:IssuesPayload payload) returns error|() {
+    }
+
+    remote function onIssuesDemilestoned(github:IssuesPayload payload) returns error|() {
+    }
+
+    remote function onIssuesTyped(github:IssuesPayload payload) returns error|() {
+    }
+
+    remote function onIssuesUntyped(github:IssuesPayload payload) returns error|() {
     }
 }
