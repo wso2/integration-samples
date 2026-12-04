@@ -51,9 +51,10 @@ This integration uses refresh token flow for auth. [Learn how to Develop on Goog
 2. `insertMode`:
     - Mode for inserting orders into the sheet
     - Possible values:
-        - `append` (default) - Always adds new rows to the end of the sheet
-        - `upsert` - Updates existing order rows if the order number matches, otherwise appends new rows
-    - Default: `append`
+        - `APPEND` - Always adds new rows to the end of the sheet
+        - `UPSERT` (default) - Updates existing order rows if the order number matches, otherwise appends new rows
+    - Default: `UPSERT`
+    - The values are case-sensitive. Shopify test notifications always send the same order number, so in `UPSERT` mode repeated tests update one row
 
 3. `includeLineItems`:
     - Boolean flag to include individual line items from orders
