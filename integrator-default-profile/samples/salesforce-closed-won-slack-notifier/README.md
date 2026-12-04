@@ -48,7 +48,7 @@ The following configurations are required to connect to Salesforce and Slack.
 
 ### Salesforce Credentials
 
-- `baseUrl` - Your Salesforce instance URL (e.g., `https://your-instance.salesforce.com`)
+- `baseUrl` - Your Salesforce instance URL, without a trailing slash (e.g., `https://your-instance.salesforce.com`). A trailing slash breaks the change event subscription URL, and no events are received
 - `refreshToken` - Your Salesforce OAuth2 refresh token
 - `refreshUrl` - Salesforce OAuth2 token endpoint (e.g., `https://your-instance.salesforce.com/services/oauth2/token`)
 - `clientId` - Your Salesforce OAuth2 client ID
