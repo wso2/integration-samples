@@ -67,8 +67,8 @@ The following configurations are required to connect to Salesforce and Google Sh
 - `soqlFilter` - Additional SOQL condition fragment (without `WHERE`)
 - `timeframe` - Date window filter (`ALL`, `YESTERDAY`, `LAST_WEEK`, `LAST_MONTH`, `LAST_YEAR`)
 - `includeConverted` - Include converted leads when set to `true`
-- `syncMode` - Sync strategy: `APPEND`, `FULL_REPLACE`, `UPSERT_BY_EMAIL`. With an existing `spreadsheetId`, `FULL_REPLACE` deletes every sheet in the spreadsheet, so use one dedicated to this integration
-- `splitBy` - Split output across multiple sheets by a selected field. Don't combine it with `FULL_REPLACE`: only the last group's sheet remains
+- `syncMode` - Sync strategy: `APPEND`, `FULL_REPLACE`, `UPSERT_BY_EMAIL`. `FULL_REPLACE` clears and rewrites only the target sheet
+- `splitBy` - Split output across multiple sheets by a selected field
 - `timezone` - Timezone used for timestamp generation
 - `enableAutoFormat` - Enables built-in sheet formatting behavior
 

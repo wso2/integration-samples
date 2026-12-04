@@ -70,7 +70,7 @@ This integration uses refresh token flow for auth. [Learn how to Develop on Goog
 
 7. `syncMode`
     - Output write strategy: `APPEND`, `FULL_REPLACE`, `UPSERT_BY_EMAIL`. Default: `APPEND`.
-    - **Warning:** with an existing `spreadsheetId`, `FULL_REPLACE` deletes **every** sheet in that spreadsheet, not only the one it writes. Use a spreadsheet dedicated to this integration.
+    - `FULL_REPLACE` clears the target sheet and rewrites it. Other sheets in the spreadsheet are left unchanged.
 
 8. `includeConverted`
     - Set `true` to include converted leads in results. Default: `false` (converted leads are excluded when unset).
@@ -80,7 +80,6 @@ This integration uses refresh token flow for auth. [Learn how to Develop on Goog
     - Default: `""` (no splitting).
     - When empty or unset, all rows are written to the primary sheet instead of separate sheets.
     - Example: `splitBy: "Status"` creates separate sheets per status, while `splitBy: ""` keeps all rows in a single sheet.
-    - Don't combine it with `syncMode: FULL_REPLACE`. Each group's sheet deletes the sheets written before it, so only the last group's sheet remains.
 
 10. `enableAutoFormat`
     - Default: `true`.
