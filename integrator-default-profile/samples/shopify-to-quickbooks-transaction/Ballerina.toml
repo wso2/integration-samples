@@ -1,8 +1,8 @@
 [package]
 org = "wso2"
 name = "shopify_to_quickbooks_transaction"
-version = "0.2.0"
-distribution = "2201.13.1"
+version = "0.3.0"
+distribution = "2201.14.2"
 title = "shopify-to-quickbooks-transaction"
 
 [build-options]
