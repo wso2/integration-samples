@@ -15,6 +15,9 @@
 2. An existing Salesforce Analytics Report ID (e.g., `00O5g000007QtXXEA0`)
     - Find this by navigating to Reports in Salesforce and viewing the report URL
     - The report ID is the alphanumeric string after `/lightning/r/Report/`
+    - The report must use the **Opportunities** report type in **Summary** format, summarize **Amount** (Sum) and include a record count. Metrics are matched by their column labels (for example, "Amount", "Closed", "Won", "Pipeline"), so keep the default labels
+    - Group it by **Opportunity Owner** if you enable `includePerRepBreakdown`
+    - Save it in a folder the integration user can access (for example, Public Reports). Otherwise the Analytics API returns `403 Forbidden`
 3. OAuth2 credentials:
     - Client ID
     - Client Secret
@@ -55,6 +58,8 @@ This automation uses refresh token flow for auth. [Learn how to set up Salesforc
    - Type of comparison to perform. Possible values:
      - `MoM` - Month-over-Month (default)
      - `YoY` - Year-over-Year
+
+`timePeriod` and `comparisonPeriod` are top-level settings: in `Config.toml`, put them above the `[salesforceConfig]` and `[mailchimpConfig]` sections, or they are read as part of that section and the defaults are used. The report runs with its saved filters, and `timePeriod` sets the period dates shown in the email, so set the report's date filter (for example, Close Date = Last Month) to match.
 
 3. `mailchimpConfig.subjectTemplate`
    - Email subject line template
