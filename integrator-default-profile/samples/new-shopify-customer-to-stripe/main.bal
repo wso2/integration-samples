@@ -8,11 +8,11 @@ service shopify:CustomersService on shopifyListener {
             log:printInfo("Skipping customer creation in Stripe for Shopify customer with missing details: " + (event?.id.toString()));
             return;
         }
-        stripe:customers_body customer = {
+        stripe:CreateCustomerRequest customer = {
             name: string:'join(" ", event?.first_name ?: "", event?.last_name ?: "").trim(),
             email: event?.email
         };
-        _ = check stripe->/customers.post(customer);
+        _ = check stripe->createCustomer(customer);
         log:printInfo("Customer created in Stripe for Shopify customer: " + (event?.email ?: ""));
     }
 
