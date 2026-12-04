@@ -1,3 +1,4 @@
+import ballerinax/slack;
 import ballerinax/trigger.shopify;
 
 // Extracts and formats order information from Shopify order event
@@ -134,4 +135,24 @@ function buildSlackMessage(OrderDetails details, string template) returns string
     slackMessage = re `\{createdAt\}`.replaceAll(slackMessage, escapedCreatedAt);
     
     return slackMessage;
+}
+
+// Posts a message to the configured Slack channel.
+// The Slack connector types the response's bot_id as an array, but Slack returns a string,
+// so a successful post fails to bind. That binding error is ignored; any other error is returned.
+function postToSlack(string text, string clientMsgId) returns error? {
+    slack:ChatPostMessageResponse|error response = slackClient->/chat\.postMessage.post(
+        payload = {
+            channel: slackConfig.channel,
+            text: text,
+            "client_msg_id": clientMsgId
+        }
+    );
+    if response is error {
+        string errorMsg = response.message();
+        if errorMsg.includes("Payload binding failed") && errorMsg.includes("MessageObjBotId") {
+            return;
+        }
+        return response;
+    }
 }
