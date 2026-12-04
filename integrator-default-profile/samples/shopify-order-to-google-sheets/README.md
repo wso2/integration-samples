@@ -51,7 +51,7 @@ The following configurations are required for the integration:
 ### Sheet Settings
 
 - `sheetName` (optional): The tab name within a Google spreadsheet (default: "Orders")
-- `insertMode` (optional): Mode to insert new orders - "append" or "upsert" (replaces row if same order_number exists) (default: "append")
+- `insertMode` (optional): Mode to insert new orders - "APPEND" or "UPSERT" (replaces the row if the same order_number exists) (default: "UPSERT"). The values are case-sensitive. Shopify test notifications always send the same order number, so in UPSERT mode repeated tests update one row
 
 ### Additional Configurations
 
