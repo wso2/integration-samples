@@ -1,12 +1,12 @@
-import ballerinax/trigger.github;
+import ballerinax/github.trigger as github;
 
-function getFormattedChatMessage(github:IssuesEvent payload) returns json {
-    string[] labelNamesArr = from github:Label item in payload.issue.labels select item.name;
+function getFormattedChatMessage(github:IssuesPayload payload) returns json {
+    string[] labelNamesArr = from github:Label item in payload.issue.labels ?: [] select item.name;
     string labels = string:'join(", ", ...labelNamesArr);
     return {
         "header": {
             "title": string `Issue #${payload.issue.number}: ${payload.issue.title}`,
-            "subtitle": payload.repository.full_name,
+            "subtitle": payload.repository.fullName,
             "imageUrl": "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png",
             "imageType": "CIRCLE",
             "imageAltText": "GitHub Issue"
@@ -21,7 +21,7 @@ function getFormattedChatMessage(github:IssuesEvent payload) returns json {
                             "startIcon": {
                                 "knownIcon": "PERSON"
                             },
-                            "text": string `<b>Opened by: </b>${payload.issue.user.login}`
+                            "text": string `<b>Opened by: </b>${payload.issue.user?.login ?: ""}`
                         }
                     },
                     {
@@ -48,7 +48,7 @@ function getFormattedChatMessage(github:IssuesEvent payload) returns json {
                                     },
                                     "onClick": {
                                         "openLink": {
-                                            "url": payload.issue.html_url
+                                            "url": payload.issue.htmlUrl
                                         }
                                     }
                                 }

@@ -39,9 +39,9 @@ function queryOpportunity(string opportunityId) returns OpportunityDetails|error
         FROM Opportunity 
         WHERE ${FIELD_ID} = '${opportunityId}'`;
 
-    stream<OpportunityDetails, error?> resultStream = check salesforceClient->query(soqlQuery);
+    stream<OpportunityRow, error?> resultStream = check salesforceClient->query(soqlQuery);
 
-    OpportunityDetails[] records = check from OpportunityDetails recordItem in resultStream
+    OpportunityRow[] records = check from OpportunityRow recordItem in resultStream
         select recordItem;
 
     if records.length() == 0 {
@@ -51,52 +51,20 @@ function queryOpportunity(string opportunityId) returns OpportunityDetails|error
     return parseOpportunityRecord(records[0]);
 }
 
-// Parses raw Salesforce record into structured opportunity details
-function parseOpportunityRecord(OpportunityDetails opportunityRecord) returns OpportunityDetails {
-    anydata rawAmount = opportunityRecord[FIELD_AMOUNT];
-    anydata rawName = opportunityRecord[FIELD_NAME];
-    anydata rawStageName = opportunityRecord[FIELD_STAGE_NAME];
-    anydata rawCloseDate = opportunityRecord[FIELD_CLOSE_DATE];
-    anydata rawType = opportunityRecord[FIELD_TYPE];
-    anydata rawLeadSource = opportunityRecord[FIELD_LEAD_SOURCE];
-    anydata rawCompetitor = opportunityRecord[FIELD_MAIN_COMPETITORS];
-    anydata rawDescription = opportunityRecord[FIELD_DESCRIPTION];
-    anydata ownerObject = opportunityRecord[FIELD_OWNER];
-    anydata accountObject = opportunityRecord[FIELD_ACCOUNT];
-
-    decimal amount = rawAmount is decimal ? rawAmount : (rawAmount is int ? <decimal>rawAmount : 0.0);
-    string name = rawName is string ? rawName : "";
-    string stageName = rawStageName is string ? rawStageName : "";
-    string closeDate = rawCloseDate is string ? rawCloseDate : "";
-    string opportunityType = rawType is string ? rawType : "";
-    string leadSource = rawLeadSource is string ? rawLeadSource : "";
-    string competitorInfo = rawCompetitor is string ? rawCompetitor : "";
-    string description = rawDescription is string ? rawDescription : "";
-
-    string owner = "";
-    if ownerObject is map<anydata> {
-        anydata ownerName = ownerObject[FIELD_NAME];
-        owner = ownerName is string ? ownerName : "";
-    }
-
-    string account = "";
-    if accountObject is map<anydata> {
-        anydata accountName = accountObject[FIELD_NAME];
-        account = accountName is string ? accountName : "";
-    }
-
+// Maps a Salesforce opportunity row to structured opportunity details
+function parseOpportunityRecord(OpportunityRow opportunityRecord) returns OpportunityDetails {
     return {
-        name: name,
-        amount: amount,
-        owner: owner,
-        account: account,
+        name: opportunityRecord.Name ?: "",
+        amount: opportunityRecord.Amount ?: 0.0,
+        owner: opportunityRecord.Owner?.Name ?: "",
+        account: opportunityRecord.Account?.Name ?: "",
         wonReason: "",
-        stageName: stageName,
-        closeDate: closeDate,
-        opportunityType: opportunityType,
-        leadSource: leadSource,
-        competitorInfo: competitorInfo,
-        description: description
+        stageName: opportunityRecord.StageName ?: "",
+        closeDate: opportunityRecord.CloseDate ?: "",
+        opportunityType: opportunityRecord.Type ?: "",
+        leadSource: opportunityRecord.LeadSource ?: "",
+        competitorInfo: opportunityRecord.MainCompetitors__c ?: "",
+        description: opportunityRecord.Description ?: ""
     };
 }
 

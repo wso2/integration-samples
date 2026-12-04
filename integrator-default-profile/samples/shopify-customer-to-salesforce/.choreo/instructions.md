@@ -36,5 +36,16 @@ The following should be done after deploying the integration, and the endpoint U
     - **Event**: Select **Customer creation** from the dropdown menu.
     - **Format**: Choose **JSON** as the format for the webhook payload.
     - **URL**: Enter the deployed integration's endpoint URL
-4. Go back to the Integration Overview page, and click on **Configure Security**. Disable **OAuth2** and click on **Apply**.
+4. Go back to the Integration Overview page, and click on **Configure Security**. Deselect the **API Key** option and click on **Apply**.
+</details>
+
+<details>
+
+<summary>Additional Configurations</summary>
+
+1. `stateAndCountryPicklistsEnabled`
+    - Whether State and Country/Territory Picklists are enabled in your Salesforce org
+    - When `true`, the mailing state and country are sent as ISO codes (for example, `CA` and `ON`). Set it to `false` if picklists are disabled, to send the names instead
+    - Default: `true`
+
 </details>

@@ -12,6 +12,8 @@ public type SalesforceConfig record {|
     string refreshUrl = "https://login.salesforce.com/services/oauth2/token";
 
     "company"|"domain"|"none" accountAssociationRule = "company";
+    // Set to false if State and Country/Territory Picklists are disabled in the Salesforce org
+    boolean stateAndCountryPicklistsEnabled = true;
 |};
 
 configurable ShopifyConfig shopifyConfig = ?;

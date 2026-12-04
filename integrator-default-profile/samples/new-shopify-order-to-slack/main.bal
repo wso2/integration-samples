@@ -23,23 +23,11 @@ service shopify:OrdersService on shopifyListener {
 
         // Post the message to Slack with deduplication via client_msg_id (only if we have a real order ID)
         if orderDetails.hasRealOrderId {
-            _ = check slackClient->/chat\.postMessage.post(
-                payload = {
-                    channel: slackConfig.channel,
-                    text: slackMessage,
-                    "client_msg_id": orderDetails.orderNumber
-                }
-            );
+            check postToSlack(slackMessage, orderDetails.orderNumber);
         } else {
             // Generate a unique ID for orders without a real ID to prevent deduplication issues
             string uniqueId = uuid:createType1AsString();
-            _ = check slackClient->/chat\.postMessage.post(
-                payload = {
-                    channel: slackConfig.channel,
-                    text: slackMessage,
-                    "client_msg_id": uniqueId
-                }
-            );
+            check postToSlack(slackMessage, uniqueId);
         }
 
         log:printInfo(string `Successfully posted order ${orderDetails.orderNumber} to Slack`);

@@ -51,7 +51,7 @@ The following configurations are required for the integration:
 ### Sheet Settings
 
 - `sheetName` (optional): The tab name within a Google spreadsheet (default: "Orders")
-- `insertMode` (optional): Mode to insert new orders - "append" or "upsert" (replaces row if same order_number exists) (default: "append")
+- `insertMode` (optional): Mode to insert new orders - "APPEND" or "UPSERT" (replaces the row if the same order_number exists) (default: "UPSERT"). The values are case-sensitive. Shopify test notifications always send the same order number, so in UPSERT mode repeated tests update one row
 
 ### Additional Configurations
 
@@ -77,7 +77,7 @@ All filter configurations are optional. Empty arrays mean no filtering is applie
 
 1. Sign in to your WSO2 Cloud account.
 2. Create a new Integration and follow instructions in [WSO2 Cloud Documentation](https://wso2.com/devant/docs/references/import-a-repository/) to import this repository.
-3. Select the **Technology** as `WSO2 Integrator: BI`.
+3. Select the **Technology** as `WSO2 Integrator`.
 4. Choose the **Integration** Type as `Integration as API` and click **Create**.
 5. Once the build is successful, click **Configure to Continue** and set the required environment variables.
 6. Once tested, you may promote the integration to production. Make sure to set the relevant environment variables in the production environment as well.

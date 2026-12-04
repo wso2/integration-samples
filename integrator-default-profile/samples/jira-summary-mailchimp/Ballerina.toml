@@ -1,9 +1,9 @@
 [package]
 org = "wso2"
 name = "jira_summary_mailchimp"
-version = "0.1.0"
+version = "0.2.0"
 title = "jira-summary-mailchimp"
-distribution = "2201.13.1"
+distribution = "2201.14.2"
 
 [build-options]
 sticky = true

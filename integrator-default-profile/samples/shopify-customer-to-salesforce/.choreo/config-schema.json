@@ -2,6 +2,78 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "properties": {
+    "wso2": {
+      "type": "object",
+      "properties": {
+        "shopify_customer_to_salesforce": {
+          "type": "object",
+          "properties": {
+            "shopifyConfig": {
+              "type": "object",
+              "properties": {
+                "apiSecretKey": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "apiSecretKey"
+              ],
+              "name": "wso2/shopify_customer_to_salesforce:0.3.0:ShopifyConfig",
+              "description": ""
+            },
+            "salesforceConfig": {
+              "type": "object",
+              "properties": {
+                "baseUrl": {
+                  "type": "string"
+                },
+                "clientId": {
+                  "type": "string"
+                },
+                "clientSecret": {
+                  "type": "string"
+                },
+                "refreshToken": {
+                  "type": "string"
+                },
+                "refreshUrl": {
+                  "type": "string"
+                },
+                "accountAssociationRule": {
+                  "enum": [
+                    "company",
+                    "domain",
+                    "none"
+                  ]
+                },
+                "stateAndCountryPicklistsEnabled": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "baseUrl",
+                "clientId",
+                "clientSecret",
+                "refreshToken",
+                "refreshUrl",
+                "accountAssociationRule",
+                "stateAndCountryPicklistsEnabled"
+              ],
+              "name": "wso2/shopify_customer_to_salesforce:0.3.0:SalesforceConfig",
+              "description": ""
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "shopifyConfig",
+            "salesforceConfig"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "ballerina": {
       "type": "object",
       "properties": {
@@ -26,7 +98,7 @@
                     "required": [
                       "type"
                     ],
-                    "name": "ballerina/log:2.17.0:StandardDestination"
+                    "name": "ballerina/log:2.17.2:StandardDestination"
                   },
                   {
                     "type": "object",
@@ -72,7 +144,7 @@
                           "maxAge",
                           "maxBackupFiles"
                         ],
-                        "name": "ballerina/log:2.17.0:RotationConfig"
+                        "name": "ballerina/log:2.17.2:RotationConfig"
                       }
                     },
                     "additionalProperties": false,
@@ -81,7 +153,7 @@
                       "path",
                       "mode"
                     ],
-                    "name": "ballerina/log:2.17.0:FileOutputDestination"
+                    "name": "ballerina/log:2.17.2:FileOutputDestination"
                   }
                 ]
               },
@@ -109,7 +181,7 @@
                   "name",
                   "level"
                 ],
-                "name": "ballerina/log:2.17.0:Module"
+                "name": "ballerina/log:2.17.2:Module"
               },
               "description": ""
             },
@@ -126,7 +198,7 @@
                 "icp\\.runtimeId": {}
               },
               "additionalProperties": false,
-              "name": "ballerina/log:2.17.0:AnydataKeyValues",
+              "name": "ballerina/log:2.17.2:AnydataKeyValues",
               "description": ""
             },
             "format": {
@@ -151,74 +223,6 @@
             }
           },
           "additionalProperties": false
-        }
-      },
-      "additionalProperties": false
-    },
-    "wso2": {
-      "type": "object",
-      "properties": {
-        "shopify_customer_to_salesforce": {
-          "type": "object",
-          "properties": {
-            "shopifyConfig": {
-              "type": "object",
-              "properties": {
-                "apiSecretKey": {
-                  "type": "string"
-                }
-              },
-              "additionalProperties": false,
-              "required": [
-                "apiSecretKey"
-              ],
-              "name": "wso2/shopify_customer_to_salesforce:0.1.0:ShopifyConfig",
-              "description": ""
-            },
-            "salesforceConfig": {
-              "type": "object",
-              "properties": {
-                "baseUrl": {
-                  "type": "string"
-                },
-                "clientId": {
-                  "type": "string"
-                },
-                "clientSecret": {
-                  "type": "string"
-                },
-                "refreshToken": {
-                  "type": "string"
-                },
-                "refreshUrl": {
-                  "type": "string"
-                },
-                "accountAssociationRule": {
-                  "enum": [
-                    "company",
-                    "domain",
-                    "none"
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "required": [
-                "baseUrl",
-                "clientId",
-                "clientSecret",
-                "refreshToken",
-                "refreshUrl",
-                "accountAssociationRule"
-              ],
-              "name": "wso2/shopify_customer_to_salesforce:0.1.0:SalesforceConfig",
-              "description": ""
-            }
-          },
-          "additionalProperties": false,
-          "required": [
-            "shopifyConfig",
-            "salesforceConfig"
-          ]
         }
       },
       "additionalProperties": false

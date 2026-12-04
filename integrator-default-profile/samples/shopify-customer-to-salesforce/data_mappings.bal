@@ -1,6 +1,4 @@
-import ballerina/log;
 import ballerinax/trigger.shopify;
-import ballerinax/salesforce;
 
 // Map Shopify customer event to Salesforce contact with all available fields
 public function mapShopifyCustomerToSalesforceContact(
@@ -36,6 +34,8 @@ public function mapShopifyCustomerToSalesforceContact(
         json|error provinceJson = defaultAddressJson.province;
         json|error zipJson = defaultAddressJson.zip;
         json|error countryJson = defaultAddressJson.country;
+        json|error provinceCodeJson = defaultAddressJson.province_code;
+        json|error countryCodeJson = defaultAddressJson.country_code;
         json|error phoneJson = defaultAddressJson.phone;
         
         if address1Json is string {
@@ -56,7 +56,13 @@ public function mapShopifyCustomerToSalesforceContact(
             contact.MailingCity = cityJson;
         }
         
-        if provinceJson is string {
+        // With State and Country/Territory Picklists, Salesforce only accepts names that match
+        // its picklist exactly, so send the ISO codes instead
+        if salesforceConfig.stateAndCountryPicklistsEnabled {
+            if provinceCodeJson is string && provinceCodeJson != "" {
+                contact.MailingStateCode = provinceCodeJson;
+            }
+        } else if provinceJson is string {
             contact.MailingState = provinceJson;
         }
         
@@ -64,7 +70,11 @@ public function mapShopifyCustomerToSalesforceContact(
             contact.MailingPostalCode = zipJson;
         }
         
-        if countryJson is string {
+        if salesforceConfig.stateAndCountryPicklistsEnabled {
+            if countryCodeJson is string && countryCodeJson != "" {
+                contact.MailingCountryCode = countryCodeJson;
+            }
+        } else if countryJson is string {
             contact.MailingCountry = countryJson;
         }
         
@@ -106,78 +116,6 @@ public function mapShopifyCustomerToSalesforceContact(
     contact.Description = enrichedDescription;
     
     return contact;
-}
-
-// Add Shopify tag to contact after creation/update
-public function addShopifyTagToContact(string contactId) returns error? {
-    // Create tag for Shopify origin
-    salesforce:CreationResponse|error tagResponse = salesforceClient->create(
-        sObjectName = "Tag",
-        sObject = {
-            "Name": "Shopify",
-            "Type": "Public"
-        }
-    );
-    
-    string tagId = "";
-    if tagResponse is salesforce:CreationResponse {
-        if tagResponse.success {
-            tagId = tagResponse.id;
-            log:printInfo("Created Shopify tag", tagId = tagId);
-        } else {
-            // Tag might already exist, try to find it
-            string soqlQuery = "SELECT Id FROM Tag WHERE Name = 'Shopify' LIMIT 1";
-            stream<record {| string Id; |}, error?> resultStream = check salesforceClient->query(soql = soqlQuery);
-            
-            record {|record {| string Id; |} value;|}? result = check resultStream.next();
-            check resultStream.close();
-            
-            if result is record {|record {| string Id; |} value;|} {
-                tagId = result.value.Id;
-                log:printInfo("Found existing Shopify tag", tagId = tagId);
-            } else {
-                log:printError("Failed to create or find Shopify tag");
-                return;
-            }
-        }
-    } else {
-        // Tag might already exist, try to find it
-        string soqlQuery = "SELECT Id FROM Tag WHERE Name = 'Shopify' LIMIT 1";
-        stream<record {| string Id; |}, error?> resultStream = check salesforceClient->query(soql = soqlQuery);
-        
-        record {|record {| string Id; |} value;|}? result = check resultStream.next();
-        check resultStream.close();
-        
-        if result is record {|record {| string Id; |} value;|} {
-            tagId = result.value.Id;
-            log:printInfo("Found existing Shopify tag", tagId = tagId);
-        } else {
-            log:printError("Failed to create or find Shopify tag");
-            return;
-        }
-    }
-    
-    // Associate tag with contact
-    salesforce:CreationResponse|error tagAssocResult = salesforceClient->create(
-        sObjectName = "TagDefinition",
-        sObject = {
-            "TagId": tagId,
-            "EntityId": contactId,
-            "Type": "Contact"
-        }
-    );
-    
-    if tagAssocResult is error {
-        log:printError("Failed to associate tag with contact", 'error = tagAssocResult);
-        return tagAssocResult;
-    }
-    
-    if tagAssocResult is salesforce:CreationResponse && !tagAssocResult.success {
-        log:printError("Failed to associate tag with contact", errors = tagAssocResult.errors);
-        return error("Failed to associate tag");
-    }
-    
-    log:printInfo("Successfully tagged contact as Shopify origin", contactId = contactId);
 }
 
 // Build comprehensive description from all available customer data
