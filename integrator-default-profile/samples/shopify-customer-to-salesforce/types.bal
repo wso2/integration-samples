@@ -112,8 +112,8 @@ public type ContactQueryResult record {
     string? AccountId?;
 };
 
-public type AccountQueryResult record {|
+public type AccountQueryResult record {
     string Id;
     string Name;
-    string Website?;
-|};
+    string? Website?;
+};
