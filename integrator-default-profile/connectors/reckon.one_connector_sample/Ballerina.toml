@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "reckon_one"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "reckon_one"
+
+[build-options]
+sticky = true
