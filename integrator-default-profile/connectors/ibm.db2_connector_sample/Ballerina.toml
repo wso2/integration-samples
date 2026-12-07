@@ -1,0 +1,14 @@
+[package]
+org = "wso2"
+name = "ibm.db2_connector_sample"
+version = "0.1.0"
+distribution = "2201.13.6"
+title = "ibm.db2_connector_sample"
+
+[build-options]
+sticky = true
+
+[[platform.java21.dependency]]
+groupId = "com.ibm.db2"
+artifactId = "jcc"
+version = "12.1.5.0"
