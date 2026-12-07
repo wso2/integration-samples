@@ -1,74 +1,91 @@
-import ballerina/http;
 import ballerina/log;
+import ballerinax/googleapis.gmail;
+import ballerinax/trigger.google.mail as gmailTrigger;
 
-// NOTE: This listener has no authentication. Intended for local/development use only.
-// Before exposing to a network, place it behind a reverse proxy with authentication.
-listener http:Listener httpListener = new (9090);
+// Gmail trigger (Choreo Agent Builder "Google Mail" trigger). It subscribes to the mailbox
+// via Google Cloud Pub/Sub and invokes onNewEmail for every new INBOX message — this replaces
+// the task-polling listener with a real push trigger (no interval, no manual inbox scan).
+listener gmailTrigger:Listener emailListener = new (
+    listenerConfig = {
+        clientId: googleClientId,
+        clientSecret: googleClientSecret,
+        refreshUrl: "https://oauth2.googleapis.com/token",
+        refreshToken: googleRefreshToken,
+        project: gmailProject,
+        callbackURL: gmailCallbackUrl
+    },
+    listenOn = gmailListenPort
+);
 
-service /onboarding on httpListener {
+service gmailTrigger:GmailService on emailListener {
 
-    # Phase 1 trigger: receives candidate data from an HR system or form webhook.
-    # POST /onboarding/candidates
-    # Body: {"name":"...","email":"...","address":"...","jobTitle":"...","department":"...","salary":...,"bankingInfo":"..."}
-    resource function post candidates(@http:Payload CandidatePayload candidate)
-            returns json|http:Conflict|http:InternalServerError {
-        string|error lookupResult = lookupCandidateByEmail(candidate.email);
-        if lookupResult is string && lookupResult != "NOT_FOUND" {
-            return <http:Conflict>{body: {"error": string `Candidate with email ${candidate.email} already exists.`}};
+    // Fires once for each new email that lands in the INBOX.
+    remote function onNewEmail(gmailTrigger:Message message) returns error? {
+        string sender = extractEmailAddress(message.'from ?: "");
+        string subject = message.subject ?: "";
+
+        if subject.toLowerAscii().includes(intakeSubject.toLowerAscii()) {
+            // Phase 1 — a new candidate-intake email from HR. Run the offer-letter agent on it.
+            string body = extractBodyText(message);
+            string prompt = string `Candidate intake email from ${sender}. Subject: ${subject}.Body:${body}`;
+            string result = check offerLetterAgent.run(prompt);
+            log:printInfo("Offer letter agent completed", result = result, messageId = message.id);
+        } else {
+            // Phase 2 — any other new mail may be an offer-acceptance reply. The acceptance agent
+            // scans unread "Re: Your Offer Letter" replies and provisions accounts. It is
+            // idempotent: already-provisioned candidates are skipped via the Sheets status column.
+            string result = check acceptanceAgent.run(
+                "Check unread emails for job offer acceptances and provision workspace accounts."
+            );
+            log:printInfo("Acceptance agent completed", result = result, messageId = message.id);
         }
-
-        // Save all candidate fields (including bankingInfo) directly to Sheets —
-        // sensitive fields are not forwarded to the LLM.
-        string|error saveResult = saveCandidateToSheets(
-            candidate.name, candidate.email, candidate.address,
-            candidate.jobTitle, candidate.department,
-            candidate.salary.toString(), candidate.bankingInfo
-        );
-        if saveResult is error {
-            log:printError("Failed to save candidate to Sheets", 'error = saveResult);
-            return <http:InternalServerError>{body: {"error": saveResult.message()}};
-        }
-
-        string prompt = string `Generate and send an offer letter for a new candidate:
-            name=${candidate.name}
-            email=${candidate.email}
-            jobTitle=${candidate.jobTitle}
-            department=${candidate.department}
-            salary=${candidate.salary.toString()}
-            address=${candidate.address}`;
-
-        string|error result = offerLetterAgent.run(prompt);
-        if result is error {
-            log:printError("Offer letter agent failed", 'error = result);
-            return <http:InternalServerError>{body: {"error": result.message()}};
-        }
-        log:printInfo("Offer letter agent completed", result = result);
-        return {status: "success", message: result};
     }
 
-    # Manual Phase 2 trigger for testing without waiting for the 60-second poll cycle.
-    # POST /onboarding/check-acceptance
-    resource function post check\-acceptance()
-            returns json|http:ServiceUnavailable|http:InternalServerError {
-        if !tryAcquirePollingLock() {
-            return <http:ServiceUnavailable>{body: {"error": "Acceptance check already in progress. Try again shortly."}};
-        }
-        error? err = ();
-        do {
-            check processAcceptanceEmails();
-        } on fail error e {
-            err = e;
-        }
-        releasePollingLock();
-        if err is error {
-            log:printError("Acceptance check failed", 'error = err);
-            return <http:InternalServerError>{body: {"error": err.message()}};
-        }
-        return {status: "success", message: "Acceptance check completed."};
+    // The Google Mail trigger service type also declares these events; unused in this workflow.
+    remote function onNewThread(gmailTrigger:MailThread thread) returns error? {
     }
 
-    # Health check endpoint.
-    resource function get health() returns json {
-        return {"status": "ok", "service": "employee-onboarding"};
+    remote function onEmailLabelAdded(gmailTrigger:ChangedLabel changedLabel) returns error? {
     }
+
+    remote function onEmailStarred(gmailTrigger:Message message) returns error? {
+    }
+
+    remote function onEmailLabelRemoved(gmailTrigger:ChangedLabel changedLabel) returns error? {
+    }
+
+    remote function onEmailStarRemoved(gmailTrigger:Message message) returns error? {
+    }
+
+    remote function onNewAttachment(gmailTrigger:MailAttachment attachment) returns error? {
+    }
+}
+
+// Extracts the plain-text body from a Gmail message, walking nested MIME parts.
+// Falls back to the message snippet when no text/plain part carries inline data.
+isolated function extractBodyText(gmail:Message message) returns string {
+    gmail:MessagePart? payload = message.payload;
+    if payload is gmail:MessagePart {
+        string? text = findTextPart(payload);
+        if text is string && text.trim().length() > 0 {
+            return text;
+        }
+    }
+    return message.snippet ?: "";
+}
+
+// Depth-first search for the first text/plain part that carries inline data.
+isolated function findTextPart(gmail:MessagePart part) returns string? {
+    string mimeType = part.mimeType ?: "";
+    string data = part.data ?: "";
+    if mimeType.startsWith("text/plain") && data.length() > 0 {
+        return data;
+    }
+    foreach gmail:MessagePart child in part.parts ?: [] {
+        string? nested = findTextPart(child);
+        if nested is string {
+            return nested;
+        }
+    }
+    return ();
 }

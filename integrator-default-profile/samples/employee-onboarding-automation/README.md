@@ -2,231 +2,209 @@
 
 ## Description
 
-This sample automates the employee onboarding lifecycle. When HR submits a new candidate's details, the service saves the record in Google Sheets and generates a personalized PDF offer letter via PDF API Hub, then emails it to the candidate through Gmail. A background poller checks Gmail every 60 seconds for acceptance replies — once a candidate accepts, it creates a workspace account in Asgardeo via SCIM 2.0 (Asgardeo emails the candidate a password-set link), sends the candidate a welcome email with their work address, and marks the record as provisioned in Google Sheets. The acceptance check can also be triggered manually via a REST endpoint at any time.
+An AI-driven employee onboarding assistant that runs end to end from your HR inbox, powered by two Ballerina AI agents. When HR sends a candidate intake email, the **Offer Letter Agent** extracts the candidate's details, records them in Google Sheets, generates a PDF offer letter, and emails it to the candidate. When the candidate replies accepting the offer, the **Acceptance & Provisioning Agent** confirms the acceptance, creates a workspace account in WSO2 Identity Server (Asgardeo) via SCIM 2.0, emails the new credentials, and marks the candidate as provisioned. 
 
 ## How It Works
 
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis'}}}%%
 flowchart LR
-    HR(["👤 HR Team"])
+    HR(["👤 HR / Candidate"])
 
-    subgraph API["REST API (port 9090)"]
-        EP1["📨 POST /onboarding/candidates"]
-        EP2["🔄 POST /onboarding/check-acceptance"]
+    subgraph Mail["Gmail + Pub/Sub"]
+        Gmail["📧 Gmail Inbox"]
+        Ngrok["🌐 ngrok tunnel"]
     end
 
-    subgraph Phase1["Phase 1 — Offer Letter Agent"]
-        A1["💾 saveCandidateToSheets"]
-        A2["📄 generateOfferLetterPDF"]
-        A3["📧 sendOfferLetterEmail"]
+    subgraph Ballerina["Agent Builder"]
+        Trigger["⚡ Gmail Trigger\nonNewEmail :8090"]
+        Offer["🤖 Offer Letter Agent"]
+        Accept["🤖 Acceptance &\nProvisioning Agent"]
     end
 
-    subgraph Phase2["Phase 2 — Ballerina Orchestration + LLM Classifier"]
-        B1["📬 fetchUnreadEmails"]
-        B2["🔍 lookupCandidateByEmail"]
-        B3["🏷️ classifyEmailAcceptance\n(LLM)"]
-        B4["👤 createWorkspaceAccount"]
-        B5["✉️ sendCredentialsEmail"]
-        B6["✅ markCandidateProvisioned"]
+    subgraph Services["External Services"]
+        Sheets["📊 Google Sheets\nCandidate store"]
+        PDF["📄 PDF API Hub\ngenerate offer letter"]
+        WSO2["🔐 WSO2 IS / Asgardeo\nSCIM 2.0 accounts"]
     end
 
-    subgraph External["External Services"]
-        Sheets["📊 Google Sheets"]
-        Gmail["📧 Gmail API"]
-        PDF["📄 PDF API Hub"]
-        IS["🔐 Asgardeo\n(SCIM 2.0)"]
-        AI["🧠 WSO2 AI Model\n(offer letter + classifier)"]
-    end
+    %% Trigger flow
+    HR -- "intake / reply email" --> Gmail
+    Gmail -- "Pub/Sub push" --> Ngrok
+    Ngrok -- "forward" --> Trigger
 
-    HR -- "candidate details" --> EP1
-    EP1 --> A1 --> Sheets
-    A1 --> A2 --> PDF
-    A2 --> A3 --> Gmail
-    EP1 -. "agent loop" .-> AI
+    %% Routing
+    Trigger -- "subject ~ 'New Candidate'" --> Offer
+    Trigger -- "other email" --> Accept
 
-    EP2 --> B1 --> Gmail
-    B1 --> B2 --> Sheets
-    B2 --> B3 -. "LLM call" .-> AI
-    B3 --> B4 --> IS
-    B4 --> B5 --> Gmail
-    B5 --> B6 --> Sheets
+    %% Phase 1 tools - call (solid); dotted return only where the agent uses the result
+    Offer -- "saveCandidateToSheets" --> Sheets
+    Offer -- "generateOfferLetterPDF" --> PDF
+    PDF -. "PDF file path" .-> Offer
+    Offer -- "sendOfferLetterEmail" --> Gmail
 
-    classDef hrNode fill:#D6EAF8,stroke:#2AABEE,stroke-width:3px,color:#1A5276
-    classDef apiNode fill:#EDE7F6,stroke:#7E57C2,stroke-width:2px,color:#4A235A
-    classDef phase1Node fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
-    classDef phase2Node fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px,color:#7D5A00
-    classDef extNode fill:#FFF8E1,stroke:#FFB300,stroke-width:2px,color:#7D5A00
+    %% Phase 2 tools - call (solid); dotted return only where the agent uses the result
+    Accept -- "fetchUnreadEmails" --> Gmail
+    Gmail -. "unread replies" .-> Accept
+    Accept -- "lookupCandidateByEmail" --> Sheets
+    Sheets -. "rowNumber｜name" .-> Accept
+    Accept -- "createWorkspaceAccount" --> WSO2
+    WSO2 -. "workEmail｜password" .-> Accept
+    Accept -- "sendCredentialsEmail" --> Gmail
+    Accept -- "markCandidateProvisioned" --> Sheets
 
-    class HR hrNode
-    class EP1,EP2 apiNode
-    class A1,A2,A3 phase1Node
-    class B1,B2,B3,B4,B5,B6 phase2Node
-    class Sheets,Gmail,PDF,IS,AI extNode
+    %% Node styling
+    classDef userNode fill:#D6EAF8,stroke:#2AABEE,stroke-width:3px,color:#1A5276
+    classDef mailNode fill:#D6EAF8,stroke:#2AABEE,stroke-width:2px,color:#1A5276
+    classDef agentNode fill:#EDE7F6,stroke:#7E57C2,stroke-width:2px,color:#4A235A
+    classDef svcNode fill:#FFF8E1,stroke:#FFB300,stroke-width:2px,color:#7D5A00
 
-    style API fill:#F4ECF7,stroke:#7E57C2,stroke-width:2px
-    style Phase1 fill:#EAFAF1,stroke:#43A047,stroke-width:2px
-    style Phase2 fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px
-    style External fill:#FFFDE7,stroke:#FFB300,stroke-width:2px
+    class HR userNode
+    class Gmail,Ngrok mailNode
+    class Trigger,Offer,Accept agentNode
+    class Sheets,PDF,WSO2 svcNode
+
+    %% Subgraph styling
+    style Mail fill:#EBF5FB,stroke:#2AABEE,stroke-width:2px,color:#1A5276
+    style Ballerina fill:#F4ECF7,stroke:#7E57C2,stroke-width:2px,color:#4A235A
+    style Services fill:#FFFDE7,stroke:#FFB300,stroke-width:2px,color:#7D5A00
 ```
 
 ## Prerequisites
 
-- **Ballerina** 2201.14 or later — [download](https://ballerina.io/downloads/)
-- **WSO2 Agent Builder** with the default WSO2 model provider configured. Run the **Configure default WSO2 model provider** command to populate `[ballerina.ai.wso2ProviderConfig]` in `Config.toml`.
-- A **Google Cloud project** with the following APIs enabled and a **single** OAuth 2.0 client (Desktop app type) created:
-  - Gmail API
-  - Google Sheets API
-- A **PDF API Hub** account and API key — [sign up at pdfapihub.com](https://pdfapihub.com) (free tier: 10 PDFs)
+- ngrok ([download for your OS](https://ngrok.com/download) or `brew install ngrok` on Mac) to expose the local webhook over HTTPS for Pub/Sub push
+- A Google Cloud project with the **Gmail API** and **Google Sheets API** enabled, OAuth 2.0 credentials (client ID / secret / refresh token), and a **Pub/Sub topic** for Gmail push notifications
+- A **Google Sheet** with a tab (default `Candidates`) to hold candidate rows
+- A **PDF API Hub** account and API key from [pdfapihub.com](https://pdfapihub.com)
+- A **WSO2 Identity Server / Asgardeo** organization with an application that has the SCIM user-management scope (`internal_user_mgt_create`)
+- WSO2 Integrator, with the default WSO2 model provider configured. In WSO2 Integrator, run the **Configure default WSO2 model provider** command. It adds the provider's settings to `Config.toml`.
 
-  > **Note:** PDF API Hub stores generated PDFs at the returned URL. Do not include confidential information in offer letters if third-party storage is a concern.
-
-- A **WSO2 Identity Server / Asgardeo** organization with an M2M application authorized for the `internal_user_mgt_create` scope
-
-### Getting an OAuth2 refresh token for Google APIs
+### Getting OAuth2 tokens for Google APIs
 
 1. Create a project in [Google Cloud Console](https://console.cloud.google.com)
-2. Enable **Gmail API** and **Google Sheets API**
-3. Create an OAuth 2.0 credential (Desktop app type) and note the client ID and secret
-4. Go to [Google OAuth Playground](https://developers.google.com/oauthplayground), click the settings gear → **Use your own OAuth credentials** → enter your client ID and secret
-5. Authorize with **both** scopes together:
-   - `https://mail.google.com/` — for reading and sending Gmail
-   - `https://www.googleapis.com/auth/spreadsheets` — for reading and writing Sheets
-6. Click **Exchange authorization code for tokens** and copy the **Refresh token**
+2. Enable the **Gmail API** and **Google Sheets API**
+3. Create OAuth 2.0 credentials (Desktop app type)
+4. Use the OAuth Playground and include these scopes when authorizing:
+   - `https://www.googleapis.com/auth/gmail.modify`
+   - `https://www.googleapis.com/auth/spreadsheets`
+5. Exchange for a single refresh token. The same client ID, client secret, and refresh token are shared by the Gmail client, the Gmail trigger, and the Sheets client, so the token must be authorized with **both** scopes above.
 
-> **Note:** A single OAuth client and refresh token covers both Gmail and Sheets when both scopes are authorized together in step 5.
+### Setting up the Gmail Pub/Sub trigger
 
-### Setting up the Candidates spreadsheet
+1. In your Google Cloud project, create a **Pub/Sub topic** and grant `gmail-api-push@system.gserviceaccount.com` the **Pub/Sub Publisher** role on it
+2. Note the **project ID** that owns the topic (this is `gmailProject`)
+3. The trigger pushes events to `gmailCallbackUrl`, which must be a public HTTPS URL forwarding to `gmailListenPort` (use the ngrok URL from the next section)
 
-Create a Google Sheet and note its ID from the URL (`https://docs.google.com/spreadsheets/d/<ID>/edit`). The sheet tab (default: `Candidates`) must have these columns in order:
+### Setting up WSO2 Identity Server / Asgardeo
 
-| Column | Field | Notes |
-|--------|-------|-------|
-| A | name | Candidate full name |
-| B | email | Personal email (used for lookup) |
-| C | address | Mailing address |
-| D | jobTitle | Job title |
-| E | department | Department |
-| F | salary | Annual salary |
-| G | bankingInfo | Banking details |
-| H | status | `no` = pending, `in_progress` = provisioning, `yes` = provisioned |
-
-### Setting up Asgardeo for SCIM 2.0 user provisioning
-
-1. Log in to [console.asgardeo.io](https://console.asgardeo.io)
-2. Create an **M2M application**
-3. Under **API Authorization**, grant access to **SCIM2 Users API** with the `internal_user_mgt_create` scope
-4. Enable **Email OTP** or **Email Link** as the account verification method so Asgardeo can email candidates a password-set link
-5. Note the **Client ID**, **Client Secret**, and your **organization name**
+1. Create an organization in [Asgardeo](https://console.asgardeo.io) (or use your WSO2 IS org name); this is `asgardeoOrg`
+2. Register an **M2M application** and note its client ID and secret
+3. Authorize the application for the SCIM user-creation scope `internal_user_mgt_create`
+4. Set `workspaceDomain` to the email domain used for provisioned work accounts (e.g. `abc.com`)
 
 ## Configuration
 
-Create or update `Config.toml` in the package root with the following values:
+Provide the configuration through a `Config.toml` file in the sample root:
 
 ```toml
+# Added by the "Configure default WSO2 model provider" command.
 [ballerina.ai.wso2ProviderConfig]
-serviceUrl  = "<WSO2 AI service URL>"
-accessToken = "<WSO2 AI access token>"
+serviceUrl  = "<SERVICE_URL>"
+accessToken = "<ACCESS_TOKEN>"
 
-[wso2.employee_onboarding]
-
-# Google OAuth2 — covers both Gmail and Google Sheets
-googleClientId     = "<google-oauth-client-id>"
-googleClientSecret = "<google-oauth-client-secret>"
-googleRefreshToken = "<google-refresh-token>"   # single token covering both scopes
+[wso2org.employeeOnboarding]
+# Google OAuth2 (shared by the Gmail client, the Gmail trigger, and the Sheets client)
+googleClientId     = "<Google client ID>"
+googleClientSecret = "<Google client secret>"
+googleRefreshToken = "<Google OAuth2 refresh token with gmail.modify + spreadsheets scopes>"
 
 # Google Sheets
-sheetsSpreadsheetId = "<spreadsheet-id>"   # from the Sheets URL: .../d/<ID>/edit
-sheetsTabName       = "Candidates"          # worksheet tab name
+sheetsSpreadsheetId = "<candidate spreadsheet ID>"
+sheetsTabName       = "Candidates"
 
-# PDF API Hub
-pdfApiHubKey = "<pdfapihub-api-key>"
+# PDF generation
+pdfApiHubKey = "<your PDF API Hub key>"
 
-# Asgardeo / WSO2 Identity Server (SCIM 2.0)
-asgardeoOrg          = "<your-org-name>"    # from console.asgardeo.io/t/<org>
-asgardeoClientId     = "<m2m-client-id>"
-asgardeoClientSecret = "<m2m-client-secret>"
-workspaceDomain      = "yourcompany.com"    # domain used for new work emails
+# WSO2 Identity Server / Asgardeo (SCIM 2.0)
+asgardeoOrg          = "<your Asgardeo org>"
+asgardeoClientId     = "<Asgardeo M2M client ID>"
+asgardeoClientSecret = "<Asgardeo M2M client secret>"
+workspaceDomain      = "<work email domain, e.g. abc.com>"
+
+# Email identity
+senderEmail = "<from-address for outgoing email>"
+
+# Gmail trigger (Google Cloud Pub/Sub push)
+gmailProject    = "<GCP project ID that owns the Pub/Sub topic>"
+gmailCallbackUrl = "https://<your-ngrok-subdomain>.ngrok-free.app"
+gmailListenPort = 8090
+intakeSubject   = "New Candidate"
 ```
-
-> **Security notice:** The HTTP listener has no built-in authentication. Run this service locally only, or place it behind a reverse proxy with authentication before exposing it on a network.
-
-## Running
-
-```bash
-cd employee-onboarding-automation
-bal run
-```
-
-The service starts on **`http://localhost:9090`**.
 
 ## Usage Instructions
 
-### Phase 1 — Send an offer letter
+1. Start ngrok in a separate terminal:
 
-```bash
-curl -X POST http://localhost:9090/onboarding/candidates \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Jane Smith",
-    "email": "jane@personal.com",
-    "address": "123 Main St, Springfield",
-    "jobTitle": "Software Engineer",
-    "department": "Engineering",
-    "salary": 95000,
-    "bankingInfo": "Bank ABC - Account #12345"
-  }'
-```
+   ```bash
+   ngrok http 8090
+   ```
 
-**Success response:**
-```json
-{ "status": "success", "message": "Offer letter sent to jane@personal.com." }
-```
+2. Copy the `https://xxxx.ngrok-free.app` URL shown by ngrok. Open `Config.toml` in the sample root and update:
 
-**Duplicate candidate (409):**
-```json
-{ "error": "Candidate with email jane@personal.com already exists." }
-```
+   ```toml
+   gmailCallbackUrl = "https://xxxx.ngrok-free.app"
+   ```
 
-What happens:
-1. Candidate row is appended to Google Sheets with status `no` (banking info is saved to Sheets only — not sent to the LLM)
-2. Personalised PDF offer letter is generated via PDF API Hub
-3. PDF is emailed to the candidate as an attachment
+3. Start the agent in a second terminal:
 
-### Phase 2 — Process acceptance (manual trigger)
+   ```bash
+   cd <sample-root>
+   bal run
+   ```
 
-Once the candidate replies to the offer letter email:
+   The listener starts on `gmailListenPort` (default `8090`) and waits for Gmail push events. In VS Code you can also press **F5** to launch with the debugger.
 
-```bash
-curl -X POST http://localhost:9090/onboarding/check-acceptance
-```
+---
 
-**Success response:**
-```json
-{ "status": "success", "message": "Acceptance check completed." }
-```
+### Trying it out
 
-**Already running (503):**
-```json
-{ "error": "Acceptance check already in progress. Try again shortly." }
-```
+Once the agent is running, drive the two phases from your inbox:
 
-What happens:
-1. Gmail inbox is scanned for unread replies to the offer letter
-2. Each reply is matched against the Sheets candidate list by sender email
-3. An LLM call determines whether the reply is a genuine acceptance (negations like "I cannot accept" are correctly handled as rejections)
-4. A SCIM 2.0 user account is created in Asgardeo using `askPassword`, which triggers Asgardeo to email the candidate a secure link to set their own password
-5. A welcome email is sent to the candidate with their new work email address
-6. The Sheets row status is set to `yes`
+1. **Trigger Phase 1: send an intake email.**
 
-> The acceptance check also runs **automatically every 60 seconds** in the background. Concurrent runs are prevented by a lock — the timer skips a cycle if a run is already in progress.
+   Send an email to the watched inbox with a subject containing `New Candidate` and a body with the candidate's details:
 
-### Health check
+   ```
+   Subject: New Candidate
 
-```bash
-curl http://localhost:9090/onboarding/health
-```
+   Name: Jane Doe
+   Email: jane.doe@example.com
+   Address: 12 Main St, Colombo
+   Job Title: Software Engineer
+   Department: Engineering
+   Salary: 120000
+   Banking Info: Bank XYZ, Acc 1234567890
+   ```
 
-```json
-{ "status": "ok", "service": "employee-onboarding" }
-```
+   The Offer Letter Agent records Jane in Google Sheets, generates a PDF offer letter, and emails it to her. This is where the candidate row is **created**, with the status set to `no`:
+
+   | Field | Notes |
+   |-------|-------|
+   | name | |
+   | email | Candidate's personal email (used for lookup) |
+   | address | |
+   | jobTitle | |
+   | department | |
+   | salary | |
+   | bankingInfo | |
+   | status | `no` when the row is created in Phase 1 |
+
+2. **Trigger Phase 2: accept the offer.**
+
+   Reply to the offer letter (subject `Re: Your Offer Letter`) with an acceptance message:
+
+   ```
+   I accept the offer. Looking forward to joining!
+   ```
+
+   The Acceptance & Provisioning Agent confirms the acceptance, creates a workspace account in WSO2 Identity Server, emails the new credentials, and **updates** the existing row: the status flips from `no` to `yes`. Re-sending the same reply is safe, as already-provisioned candidates are skipped.
