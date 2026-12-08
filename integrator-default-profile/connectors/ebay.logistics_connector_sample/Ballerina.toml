@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "ebay_logistics"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "ebay_logistics"
+
+[build-options]
+sticky = true

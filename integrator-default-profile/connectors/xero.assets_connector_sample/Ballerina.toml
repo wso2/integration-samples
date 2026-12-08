@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "xero_assets_integration"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "xero_assets_integration"
+
+[build-options]
+sticky = true

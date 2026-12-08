@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "amadeus.flightofferssearch_connector_sample"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "Amadeus Flight Offers Search Sample"
+
+[build-options]
+sticky = true
