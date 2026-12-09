@@ -17,8 +17,9 @@
     - Client Secret
     - Refresh Token
     - Refresh URL
-    - Base URL (your Salesforce instance URL)
+    - Base URL (your Salesforce instance URL, without a trailing slash, e.g. `https://your-instance.salesforce.com`)
 3. Change Data Capture must be enabled for the **Opportunity** object in Salesforce Setup
+4. The **Opportunity** object must have a custom text field with the API name `MainCompetitors__c`, which the integration reads for the competitor details in the message. Developer Edition orgs include it as **Main Competitor(s)**. In other orgs, create it under **Setup → Object Manager → Opportunity → Fields & Relationships**, or the Opportunity query fails with `INVALID_FIELD` and no notification is sent.
 
 This integration uses refresh token flow for auth. [Learn how to set up Salesforce OAuth](https://help.salesforce.com/s/articleView?id=xcloud.create_a_local_external_client_app.htm&type=5).
 
@@ -90,6 +91,7 @@ This integration uses refresh token flow for auth. [Learn how to set up Salesfor
 **Solutions:**
 - Verify Platform Events are enabled in Salesforce Setup
 - Check logs to see if events are being received
+- Make sure `baseUrl` has no trailing slash. A trailing slash breaks the change event subscription URL, and no events are received
 - Verify `minDealAmount` threshold is not too high
 - Ensure opportunity type matches `allowedTypes`
 - Confirm owner name matches `allowedOwners` (if configured)

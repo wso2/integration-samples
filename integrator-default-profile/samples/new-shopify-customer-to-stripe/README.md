@@ -39,7 +39,7 @@ The following configurations are required for the integration:
 
 1. Sign in to your WSO2 Cloud account.
 2. Create a new Integration and follow instructions in [WSO2 Cloud Documentation](https://wso2.com/devant/docs/references/import-a-repository/) to import this repository.
-3. Select the **Technology** as `WSO2 Integrator: BI`.
-4. Choose the **Integration** Type as `Automation` and click **Create**.
+3. Select the **Technology** as `WSO2 Integrator`.
+4. Choose the **Integration** Type as `Integration as API` and click **Create**.
 5. Once the build is successful, click **Configure to Continue** and set the required environment variables.
 6. Once tested, you may promote the integration to production. Make sure to set the relevant environment variables in the production environment as well.

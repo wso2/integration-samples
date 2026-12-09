@@ -113,25 +113,16 @@ function fullReplaceLeads(string spreadsheetId, string sheetName, SheetRow[] lea
         
         check applySheetFormatting(spreadsheetId, targetSheet.properties.sheetId);
     } else {
-        sheets:Spreadsheet spreadsheet = check sheetsClient->openSpreadsheetById(spreadsheetId);
-        
-        log:printInfo(string `Deleting all ${spreadsheet.sheets.length()} existing sheet(s) from the spreadsheet.`);
-        
-        sheets:Sheet tempSheet = check sheetsClient->addSheet(spreadsheetId, "TempSheet_DeleteMe");
-        
-        foreach sheets:Sheet sheet in spreadsheet.sheets {
-            _ = check sheetsClient->removeSheet(spreadsheetId, sheet.properties.sheetId);
-        }
-        
-        sheets:Sheet newSheet = check sheetsClient->addSheet(spreadsheetId, sheetName);
-        
-        _ = check sheetsClient->appendValues(spreadsheetId, allValues, {sheetName: newSheet.properties.title});
-        
-        check applySheetFormatting(spreadsheetId, newSheet.properties.sheetId);
-        
-        _ = check sheetsClient->removeSheet(spreadsheetId, tempSheet.properties.sheetId);
-        
-        log:printInfo(string `All existing sheets deleted. Created fresh sheet: ${sheetName}`);
+        // Replace only the target sheet, so other sheets (including other splitBy groups) are kept
+        sheets:Sheet targetSheet = check getOrCreateSheet(spreadsheetId, sheetName);
+
+        check sheetsClient->clearAll(spreadsheetId, targetSheet.properties.sheetId);
+
+        _ = check sheetsClient->appendValues(spreadsheetId, allValues, {sheetName: targetSheet.properties.title});
+
+        check applySheetFormatting(spreadsheetId, targetSheet.properties.sheetId);
+
+        log:printInfo(string `Replaced the contents of sheet: ${sheetName}`);
     }
 }
 

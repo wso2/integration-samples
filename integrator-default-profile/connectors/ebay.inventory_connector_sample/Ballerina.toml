@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "ebay_inventory"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "ebay_inventory"
+
+[build-options]
+sticky = true

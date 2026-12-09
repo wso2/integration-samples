@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "ebay_account"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "ebay_account"
+
+[build-options]
+sticky = true

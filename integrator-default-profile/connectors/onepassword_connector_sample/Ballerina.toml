@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "onepassword_integration"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "onepassword_integration"
+
+[build-options]
+sticky = true

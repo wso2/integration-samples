@@ -57,6 +57,8 @@ public type SalesforceContact record {
     string MailingState?;
     string MailingPostalCode?;
     string MailingCountry?;
+    string MailingStateCode?;
+    string MailingCountryCode?;
     
     // Other address
     string OtherStreet?;
@@ -100,16 +102,18 @@ public type SalesforceAccount record {
 };
 
 // Salesforce query result types
-public type ContactQueryResult record {|
+// Open, with nilable fields: Salesforce adds an "attributes" field to each row
+// and returns null for empty fields
+public type ContactQueryResult record {
     string Id;
-    string Email?;
-    string FirstName?;
-    string LastName?;
-    string AccountId?;
-|};
+    string? Email?;
+    string? FirstName?;
+    string? LastName?;
+    string? AccountId?;
+};
 
-public type AccountQueryResult record {|
+public type AccountQueryResult record {
     string Id;
     string Name;
-    string Website?;
-|};
+    string? Website?;
+};

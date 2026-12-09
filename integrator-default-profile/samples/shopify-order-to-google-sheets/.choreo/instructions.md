@@ -19,7 +19,7 @@ The following should be done after deploying the integration, and the endpoint U
     - **Event**: Select **Order creation** from the dropdown menu.
     - **Format**: Choose **JSON** as the format for the webhook payload.
     - **URL**: Enter the deployed integration's endpoint URL
-4. Go back to the Integration Overview page, and click on **Configure Security**. Disable **OAuth2** and click on **Apply**.
+4. Go back to the Integration Overview page, and click on **Configure Security**. Deselect the **API Key** option and click on **Apply**.
 </details>
 
 <details>
@@ -51,9 +51,10 @@ This integration uses refresh token flow for auth. [Learn how to Develop on Goog
 2. `insertMode`:
     - Mode for inserting orders into the sheet
     - Possible values:
-        - `append` (default) - Always adds new rows to the end of the sheet
-        - `upsert` - Updates existing order rows if the order number matches, otherwise appends new rows
-    - Default: `append`
+        - `APPEND` - Always adds new rows to the end of the sheet
+        - `UPSERT` (default) - Updates existing order rows if the order number matches, otherwise appends new rows
+    - Default: `UPSERT`
+    - The values are case-sensitive. Shopify test notifications always send the same order number, so in `UPSERT` mode repeated tests update one row
 
 3. `includeLineItems`:
     - Boolean flag to include individual line items from orders

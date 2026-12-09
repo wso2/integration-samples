@@ -50,12 +50,13 @@ The following configurations are required for the integration:
 - `clientSecret` - Your Salesforce OAuth2 client secret
 - `refreshUrl` - Salesforce OAuth2 token endpoint (e.g., `https://your-instance.salesforce.com/services/oauth2/token`)
 - `baseUrl` - Your Salesforce instance URL (e.g., `https://your-instance.salesforce.com`)
+- `stateAndCountryPicklistsEnabled` - Optional. Whether State and Country/Territory Picklists are enabled in your Salesforce org (default: `true`). When enabled, the mailing state and country are sent as ISO codes; set it to `false` to send the names instead
 
 ## Deploying on **WSO2 Cloud**
 
 1. Sign in to your WSO2 Cloud account.
 2. Create a new Integration and follow instructions in [WSO2 Cloud Documentation](https://wso2.com/devant/docs/references/import-a-repository/) to import this repository.
-3. Select the **Technology** as `WSO2 Integrator: BI`.
+3. Select the **Technology** as `WSO2 Integrator`.
 4. Choose the **Integration** Type as `Integration as API` and click **Create**.
 5. Once the build is successful, click **Configure to Continue** and set the required environment variables.
 6. Once tested, you may promote the integration to production. Make sure to set the relevant environment variables in the production environment as well.

@@ -1,48 +1,4 @@
-import ballerina/ai;
 import ballerina/time;
-
-final readonly & KbArticle[] kbArticles = [
-    {
-        id: "vpn-setup",
-        title: "Connect to the Acme VPN",
-        body: "Install the Acme VPN client from the Self Service portal. Open it, enter vpn.acme.com as the server and sign in with your Acme email and password. Approve the multi-factor prompt on your phone. If the connection drops, quit the client, check your internet connection and reconnect. If the problem continues, raise an incident ticket."
-    },
-    {
-        id: "wifi-setup",
-        title: "Connect to office Wi-Fi",
-        body: "Employees use the Acme-Secure network and guests use Acme-Guest. To join Acme-Secure, choose it from the Wi-Fi list and sign in with your Acme email and password. Forget the network and rejoin if you changed your password recently. Guest passwords are available from the front desk and change every Monday."
-    },
-    {
-        id: "email-mobile",
-        title: "Set up Acme email on a mobile phone",
-        body: "Install the Microsoft Outlook app from the App Store or Google Play. Tap Add Account, enter your Acme email address and sign in with your Acme password. Approve the multi-factor prompt and accept the device management policy. Native mail apps are not supported. If sign-in fails, make sure your account is not locked."
-    },
-    {
-        id: "printer-setup",
-        title: "Add and use office printers",
-        body: "Printers are named after their floor, for example Floor2-Color. On Windows open Settings, Printers and scanners, Add device and choose the printer. On Mac open System Settings, Printers and scanners, and add it by name. Release print jobs at the device by tapping your badge. If a job is stuck, cancel it and print again."
-    },
-    {
-        id: "new-laptop",
-        title: "Request a new laptop",
-        body: "Laptops are replaced every four years. New hires receive a laptop before their start date. To request a new or replacement laptop, your manager must approve the request. After approval the request is fulfilled within five working days. Broken or lost laptops should be reported immediately through an incident ticket."
-    },
-    {
-        id: "password-rules",
-        title: "Password rules",
-        body: "Passwords must have at least 14 characters and include upper case letters, lower case letters, a number and a symbol. You cannot reuse your last 12 passwords. Passwords expire every 180 days. Accounts lock after five failed sign-in attempts. A locked account can be unlocked by the IT helpdesk after you confirm your employee ID."
-    },
-    {
-        id: "mfa-setup",
-        title: "Set up multi-factor authentication",
-        body: "Install Microsoft Authenticator on your phone. Sign in to the security info page with your Acme account, choose Add method and scan the QR code. Keep notifications turned on. If you get a new phone, set up the app again before you reset the old one. If you lost your phone, raise an incident ticket."
-    },
-    {
-        id: "software-access",
-        title: "App access policy",
-        body: "Standard apps are Slack, Zoom, Jira and Confluence, and access is granted immediately on request. Sensitive apps are Salesforce, the AWS console and Payroll. Access to these needs approval from your manager. Access is granted as soon as it is approved."
-    }
-];
 
 const int maxFailedIdChecks = 3;
 const decimal idLockoutSeconds = 900;
@@ -125,21 +81,6 @@ isolated map<Ticket> tickets = {
 
 // In production, replace this store with a shared cache such as Redis, or the identity provider's own throttling.
 isolated map<IdCheckFailures> failedIdChecks = {};
-
-function ingestKnowledgeBase() returns error? {
-    ai:TextDocument[] documents = [];
-    foreach KbArticle article in kbArticles {
-        ai:TextDocument document = {
-            'type: "text",
-            content: string `# ${article.title}
-
-${article.body}`,
-            metadata: {fileName: string `${article.id}.md`, mimeType: "text/markdown", "title": article.title}
-        };
-        documents.push(document);
-    }
-    check helpdeskKnowledgeBase.ingest(documents);
-}
 
 isolated function nowString() returns string {
     return time:utcToString(time:utcNow());
@@ -283,6 +224,16 @@ isolated function findAccessRequest(string requestId) returns AccessRequest? {
         }
     }
     return ();
+}
+
+isolated function pendingAccessRequestsFor(string managerEmail) returns AccessRequest[] {
+    string key = normalizeEmail(managerEmail);
+    lock {
+        AccessRequest[] pending = from AccessRequest request in accessRequests
+            where normalizeEmail(request.managerEmail) == key && request.status == "PENDING"
+            select request;
+        return pending.clone();
+    }
 }
 
 isolated function decideAccessRequest(string requestId, string managerEmail, boolean approve, string? comment)
