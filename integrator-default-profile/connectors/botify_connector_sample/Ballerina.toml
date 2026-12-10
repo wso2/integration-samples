@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "untitled"
+version = "0.1.0"
+distribution = "2201.13.4"
+title = "Untitled"
+
+[build-options]
+sticky = true

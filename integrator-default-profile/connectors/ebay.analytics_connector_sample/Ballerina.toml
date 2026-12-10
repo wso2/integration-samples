@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "ebay_analytics_connector_sample"
+version = "0.1.0"
+distribution = "2201.13.4"
+title = "eBay Analytics Connector Sample"
+
+[build-options]
+sticky = true

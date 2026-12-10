@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "bitlyconnectorsample"
+version = "0.1.0"
+distribution = "2201.13.4"
+title = "bitly_connector_sample"
+
+[build-options]
+sticky = true
