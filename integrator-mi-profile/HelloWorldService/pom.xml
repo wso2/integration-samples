@@ -40,6 +40,16 @@
           <enabled>false</enabled>
         </releases>
     </repository>
+    <repository>
+        <id>wso2-nexus-readonly</id>
+        <name>WSO2 read-only Repository</name>
+        <url>https://readonly-maven.wso2.org/nexus/content/groups/wso2-public/</url>
+        <releases>
+          <enabled>true</enabled>
+          <updatePolicy>daily</updatePolicy>
+          <checksumPolicy>ignore</checksumPolicy>
+        </releases>
+    </repository>
   </repositories>
   <pluginRepositories>
     <pluginRepository>
@@ -62,6 +72,15 @@
       </releases>
       <id>wso2-nexus</id>
       <url>https://maven.wso2.org/nexus/content/groups/wso2-public/</url>
+    </pluginRepository>
+    <pluginRepository>
+      <releases>
+        <enabled>true</enabled>
+        <updatePolicy>daily</updatePolicy>
+        <checksumPolicy>ignore</checksumPolicy>
+      </releases>
+      <id>wso2-nexus-readonly</id>
+      <url>https://readonly-maven.wso2.org/nexus/content/groups/wso2-public/</url>
     </pluginRepository>
   </pluginRepositories>
   <profiles>
