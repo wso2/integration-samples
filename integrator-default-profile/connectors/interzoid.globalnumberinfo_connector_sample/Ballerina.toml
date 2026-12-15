@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "interzoidglobalnumberinfo"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "InterzoidGlobalnumberinfo"
+
+[build-options]
+sticky = true

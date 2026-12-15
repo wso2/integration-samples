@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "flatapi"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "Flatapi"
+
+[build-options]
+sticky = true
