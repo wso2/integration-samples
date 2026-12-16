@@ -1,0 +1,11 @@
+# loan_underwriting in docker compose. Running it from Choreo Integrator against this stack's Temporal needs no
+# Config.toml: the default is a Temporal server on localhost:7233.
+[ballerina.workflow]
+mode = "LOCAL"
+url = "temporal:7233"
+
+# Not published outside the compose network. The ICP console reaches it with the integration's secret as an API key.
+[ballerina.workflow.management.rest]
+enableManagementApi = true
+port = 8234
+enableBasicAuth = false
