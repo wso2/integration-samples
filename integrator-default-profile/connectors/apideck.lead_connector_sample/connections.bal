@@ -1,3 +1,3 @@
 import ballerinax/apideck.lead;
 
-final lead:Client leadClient = check new (serviceUrl = string `${serviceUrl}`);
+final lead:Client leadClient = check new ({auth: {token: apiKey}}, serviceUrl);

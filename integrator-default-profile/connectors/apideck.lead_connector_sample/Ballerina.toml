@@ -1,9 +1,9 @@
 [package]
 org = "choreolabs"
-name = "apideck_lead_integration"
+name = "apideckleadconnectorsample"
 version = "0.1.0"
 distribution = "2201.13.4"
-title = "apideck_lead_integration"
+title = "apideckleadconnectorsample"
 
 [build-options]
 sticky = true
