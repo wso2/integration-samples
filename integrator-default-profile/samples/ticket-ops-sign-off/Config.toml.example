@@ -1,0 +1,27 @@
+# Copy to Config.toml and fill in. Never commit Config.toml.
+
+# HMAC key used to sign the manager's Approve/Reject buttons (at least 32 characters).
+# Generate one with: openssl rand -hex 32
+secretKey = "<random-secret-at-least-32-chars>"
+approvalTtlSeconds = 86400
+
+# Telegram trigger
+telegramBotToken = "<bot-token-from-BotFather>"
+port = 8090
+# Public HTTPS URL that forwards to the port above, e.g. from `ngrok http 8090`.
+webhookUrl = "https://<your-tunnel>.ngrok-free.app/"
+# Telegram user ID of the approving manager.
+managerChatId = 0
+
+# Postgres
+dbHost = "localhost"
+dbPort = 5432
+dbUser = "postgres"
+dbPassword = "<password>"
+dbName = "approvals"
+
+# Default WSO2 model provider. Agent Builder fills this in when you sign in
+# (Command Palette: "Configure default WSO2 model provider").
+[ballerina.ai.wso2ProviderConfig]
+serviceUrl = "<service-url>"
+accessToken = "<access-token>"

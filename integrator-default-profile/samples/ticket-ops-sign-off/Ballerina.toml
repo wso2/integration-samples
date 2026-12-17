@@ -1,0 +1,10 @@
+
+[package]
+org = "wso2"
+name = "ticket-ops-sign-off"
+version = "0.1.0"
+distribution = "2201.14.2"
+title = "Ticket & Ops Sign-Off"
+
+[build-options]
+sticky = true
