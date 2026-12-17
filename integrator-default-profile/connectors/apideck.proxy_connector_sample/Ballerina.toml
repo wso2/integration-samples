@@ -1,9 +1,9 @@
 [package]
 org = "choreolabs"
-name = "apideck_proxy"
+name = "apideckproxyconnectorsample"
 version = "0.1.0"
-distribution = "2201.13.0"
-title = "apideck_proxy"
+distribution = "2201.13.4"
+title = "apideckProxyConnectorSample"
 
 [build-options]
 sticky = true

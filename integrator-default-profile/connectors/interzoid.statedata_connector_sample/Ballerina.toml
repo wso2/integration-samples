@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "interzoidstatedata"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "InterzoidStatedata"
+
+[build-options]
+sticky = true

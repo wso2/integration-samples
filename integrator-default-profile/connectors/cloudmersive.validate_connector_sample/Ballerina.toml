@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "cloudmersive_validate_connector_sample"
+version = "0.1.0"
+distribution = "2201.13.4"
+title = "cloudmersive_validate_connector_sample"
+
+[build-options]
+sticky = true

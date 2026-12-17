@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "listennotes"
+version = "0.1.0"
+distribution = "2201.13.0"
+title = "Listennotes"
+
+[build-options]
+sticky = true

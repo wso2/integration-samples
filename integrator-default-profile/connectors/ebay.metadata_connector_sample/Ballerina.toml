@@ -1,0 +1,9 @@
+[package]
+org = "choreolabs"
+name = "ebaymetadatasample"
+version = "0.1.0"
+distribution = "2201.13.4"
+title = "EbayMetadataSample"
+
+[build-options]
+sticky = true
