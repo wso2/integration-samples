@@ -1,0 +1,21 @@
+# tender_to_contract in docker compose. Running it from Choreo Integrator instead: put the same values in
+# integration/Config.toml with portalUrl = "http://localhost:8090" and url = "localhost:7233".
+portalUrl = "http://portal:8090"
+
+[ballerina.workflow]
+mode = "LOCAL"
+url = "temporal:7233"
+
+[ballerina.workflow.management.rest]
+enableManagementApi = true
+port = 8234
+# Not published outside the compose network. The ICP console reaches it with the integration's secret as an API key.
+# The board sends the officer's Thunder access token; the portal passes it on in X-JWT-Assertion. The API validates it
+# and takes the user and roles from its claims.
+enableBasicAuth = false
+enableJwtAuth = true
+jwtAuthHeader = "X-JWT-Assertion"
+jwksUrl = "http://portal:8090/oidc/jwks"
+jwtIssuer = "https://localhost:8095"
+userIdClaim = "username"
+rolesClaim = "groups"

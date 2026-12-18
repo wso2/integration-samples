@@ -1,0 +1,122 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026, Choreo Labs LLC. (https://choreolabs.com).
+
+  Choreo Labs licenses this file to you under the Apache License,
+  Version 2.0 (the "License"); you may not use this file except
+  in compliance with the License.
+  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing,
+  software distributed under the License is distributed on an
+  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  KIND, either express or implied.  See the License for the
+  specific language governing permissions and limitations
+  under the License.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suppliers · State Procurement Portal</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="app.css">
+<style>
+  .suppliers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .supplier { height: 760px; display: flex; flex-direction: column; }
+  .supplier h3 { margin: 0; font-size: 18px; }
+  .draft { border-bottom: 1px solid var(--line); padding: 8px 0 12px; font-size: 13px; }
+  .draft .docs { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+  .ok { color: var(--green); }
+  .no { color: var(--red); }
+  .thread { flex: 1; overflow-y: auto; padding: 6px 2px; }
+  .notice { background: #182453; border-left: 3px solid var(--amber); border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 14px; }
+  .notice small, .bubble small { color: var(--muted); display: block; margin-bottom: 2px; font-size: 11px; }
+  .bubble { border-radius: 12px; padding: 7px 11px; margin: 8px 0; max-width: 88%; font-size: 14px; }
+  .bubble.me { background: #2b5bd7; margin-left: auto; }
+  .bubble.agent { background: #24306a; }
+  .typing { color: var(--muted); font-size: 13px; padding: 4px 2px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chips button { font-size: 12px; padding: 5px 10px; font-weight: 500; }
+  .compose { display: flex; gap: 8px; margin-top: 8px; }
+  .compose input { flex: 1; min-width: 0; border-radius: 10px; border: 1px solid var(--line); background: #0f1838;
+    color: inherit; padding: 8px 10px; font: inherit; }
+  .banner { margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Suppliers</h1><span class="tag">State Procurement Portal · each supplier with its own bid assistant</span></div>
+  <span class="muted" id="tender-line"></span>
+</header>
+<main>
+  <div class="suppliers" id="suppliers"></div>
+</main>
+<div class="disclaimer">Illustrative scenario. Synthetic data.</div>
+<script type="module">
+  import { watch, post, esc, money, countdown } from './app.js';
+  const CHIPS = {
+    'SUP-201': ['Can we deliver in two lots?', 'Submit our bid.'],
+    'SUP-202': ['Submit our bid.'],
+    'SUP-203': ['Submit our bid.'],
+  };
+  const drafts = {};
+  let current = null;
+
+  function draw() {
+    const state = current;
+    if (!state) return;
+    const t = state.tender;
+    document.getElementById('tender-line').textContent = t
+      ? `${t.tenderId} · ${t.title} · ${t.stage === 'open' ? `closes in ${countdown(t.closesAt)}` : t.stage}` : 'No open tender';
+    const root = document.getElementById('suppliers');
+    for (const [id, s] of Object.entries(state.suppliers)) {
+      let card = root.querySelector(`[data-id="${id}"]`);
+      if (!card) {
+        card = document.createElement('section');
+        card.className = 'panel supplier';
+        card.dataset.id = id;
+        card.innerHTML = `<h3>${esc(s.name)}</h3><div class="muted">${esc(id)}</div><div class="draft"></div>
+          <div class="thread"></div><div class="chips"></div>
+          <form class="compose"><input placeholder="Message your bid assistant"><button>Send</button></form>`;
+        card.querySelector('form').onsubmit = (e) => { e.preventDefault(); const i = card.querySelector('input'); send(id, i.value); i.value = ''; };
+        root.appendChild(card);
+      }
+      const missing = state.requiredDocuments.filter((d) => !s.draft.documents.includes(d));
+      card.querySelector('.draft').innerHTML = `<b>Draft bid</b> · ${money(s.draft.price)} · ${s.draft.deliveryWeeks} weeks
+        ${s.bid ? ` · <span class="ok">🔒 ${esc(s.bid.bidId)} sealed</span>` : ''}
+        <div class="docs">${state.requiredDocuments.map((d) => s.draft.documents.includes(d)
+          ? `<span class="ok">✓ ${esc(d)}</span>` : `<span class="no">✗ ${esc(d)} — missing</span>`).join('')}</div>`;
+      const thread = card.querySelector('.thread');
+      const chat = state.chats[id] || [];
+      const html = s.notices.map((n) => `<div class="notice"><small>Portal notice</small>${esc(n)}</div>`).join('')
+        + chat.map((m) => `<div class="bubble ${m.from}"><small>${m.from === 'me' ? 'You' : 'Bid assistant'}</small>${esc(m.text)}</div>`).join('')
+        + (state.waiting[id] ? '<div class="typing">Bid assistant is typing…</div>' : '');
+      if (thread.dataset.html !== html) {
+        thread.dataset.html = html;
+        thread.innerHTML = html;
+        thread.scrollTop = thread.scrollHeight;
+      }
+      const chips = card.querySelector('.chips');
+      const chipHtml = (t ? CHIPS[id].map((c) => `<button class="ghost" data-say="${esc(c)}">${esc(c)}</button>`).join('') : '')
+        + (missing.length ? '<button class="ghost" data-upload>Upload tax certificate</button>' : '');
+      if (chips.dataset.html !== chipHtml) {
+        chips.dataset.html = chipHtml;
+        chips.innerHTML = chipHtml;
+        chips.querySelectorAll('[data-say]').forEach((b) => { b.onclick = () => send(id, b.dataset.say); });
+        chips.querySelectorAll('[data-upload]').forEach((b) => { b.onclick = () => post('/api/upload', { supplierId: id }); });
+      }
+    }
+  }
+
+  function send(supplierId, text) {
+    if (!text.trim()) return;
+    post('/api/chat', { supplierId, text }).catch((e) => alert(e.message));
+  }
+
+  watch((state) => { current = state; draw(); });
+  setInterval(draw, 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+# Copyright (c) 2026, Choreo Labs LLC. (https://choreolabs.com).
+#
+# Choreo Labs licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+# The demo's identity, declared: the control-room operator, the Operator group, and two OAuth clients (the control
+# room and the ICP console). Thunder loads this at startup. Sign in as sam@example.com with the password demo12345.
+# The group name is the role the restoreLine approval asks for, and the Workflow Management API reads it from the
+# `groups` claim.
+
+resource_type: user
+id: user-sam
+type: Person
+ouId: 01900000-0000-7000-8000-000000000001
+attributes:
+  username: sam@example.com
+  email: sam@example.com
+  given_name: Sam
+  family_name: Carter
+credentials:
+  password: "demo12345"
+---
+resource_type: group
+id: group-operator
+name: Operator
+description: Control-room operators; they approve switching a line back on
+ouId: 01900000-0000-7000-8000-000000000001
+members:
+  - id: user-sam
+    type: user
+---
+resource_type: application
+id: app-control-room
+name: Riverside control room
+type: browser
+logoUrl: "http://localhost:8090/logo.svg"
+ouId: 01900000-0000-7000-8000-000000000001
+authFlowHandle: default-flow
+inboundAuthConfig:
+  - type: oauth2
+    config:
+      clientId: control-room
+      redirectUris:
+        - "http://localhost:8090/callback/"
+      grantTypes:
+        - authorization_code
+        - refresh_token
+      responseTypes:
+        - code
+      tokenEndpointAuthMethod: none
+      publicClient: true
+      pkceRequired: true
+      token:
+        accessToken:
+          userConfig:
+            attributes:
+              - username
+              - email
+              - given_name
+              - family_name
+              - groups
+        idToken:
+          userAttributes:
+            - username
+            - email
+            - given_name
+            - family_name
+            - groups
+      scopeClaims:
+        groups:
+          - groups
+        profile:
+          - username
+          - given_name
+          - family_name
+        email:
+          - email
+---
+resource_type: application
+id: app-icp-console
+name: Integration Control Plane
+type: fullstack
+logoUrl: "http://localhost:8090/logo.svg"
+ouId: 01900000-0000-7000-8000-000000000001
+authFlowHandle: default-flow
+inboundAuthConfig:
+  - type: oauth2
+    config:
+      clientId: icp-console
+      clientSecret: "icp-console-secret"
+      redirectUris:
+        - "https://localhost:9446/sso/callback"
+      grantTypes:
+        - authorization_code
+        - refresh_token
+      responseTypes:
+        - code
+      tokenEndpointAuthMethod: client_secret_basic
+      pkceRequired: false
+      publicClient: false
+      token:
+        accessToken:
+          userConfig:
+            attributes:
+              - username
+              - email
+              - given_name
+              - family_name
+              - groups
+        idToken:
+          userAttributes:
+            - username
+            - email
+            - given_name
+            - family_name
+            - groups
+      scopeClaims:
+        groups:
+          - groups
+        profile:
+          - username
+          - given_name
+          - family_name
+        email:
+          - email

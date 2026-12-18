@@ -1,0 +1,108 @@
+# Copyright (c) 2026, Choreo Labs LLC. (https://choreolabs.com).
+#
+# Choreo Labs licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+# The loan approval workflow sample in one stack: `docker compose up -d --build`.
+#
+#   integration  loan_approval, built in Choreo Integrator: the HTTP service, the workflow   :9090
+#   icp          Integration Control Plane 2.1.0: runs, traces and human tasks           :9446 (admin / admin)
+#   temporal     the durable workflow runtime                                           :7233
+#   mysql        ICP and Temporal data                                                  :3306
+name: loan-approval-workflow
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  temporal:
+    image: temporalio/auto-setup:1.29.7
+    environment:
+      DB: mysql8
+      DB_PORT: 3306
+      MYSQL_SEEDS: mysql
+      MYSQL_USER: root
+      MYSQL_PWD: root
+      DEFAULT_NAMESPACE_RETENTION: 72h
+    ports:
+      - "7233:7233"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  icp:
+    image: wso2/wso2-integration-control-plane:2.1.0
+    volumes:
+      # The image copies the config volume over its install at start.
+      - ./icp/deployment.toml:/home/wso2carbon/wso2-config-volume/conf/deployment.toml:ro
+    ports:
+      - "9446:9446"
+      # Where integrations register; published so one run from Choreo Integrator on this machine can join.
+      - "9445:9445"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Mints the secret the integration registers with ICP; it exists only once ICP is running.
+  icp-seed:
+    build: ./seed
+    environment:
+      ICP_URL: https://icp:9446
+      INTEGRATIONS: loans
+    volumes:
+      - icp-secrets:/secrets
+    depends_on:
+      - icp
+
+  integration:
+    build:
+      # The integration project, built as Choreo Integrator builds it; the entrypoint comes from ./docker.
+      context: ../integration
+      dockerfile: ../docker-compose/docker/ballerina.Dockerfile
+      additional_contexts:
+        scripts: ./docker
+    environment:
+      ICP_SECRET_FILE: /secrets/loans.secret
+      ICP_PROJECT: loans
+      ICP_INTEGRATION: loan_approval
+      ICP_RUNTIME_HOST_URL: http://integration
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/integration.toml:/app/config/Config.toml:ro
+      - icp-secrets:/secrets:ro
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      temporal:
+        condition: service_started
+      icp-seed:
+        condition: service_completed_successfully
+
+volumes:
+  mysql-data:
+  icp-secrets:

@@ -1,0 +1,10 @@
+[package]
+org = "wso2"
+name = "stock_replenishment"
+version = "0.1.0"
+distribution = "2201.14.1"
+title = "Seasonal Stock Replenishment"
+
+[build-options]
+sticky = true
+remoteManagement = true
