@@ -9,6 +9,7 @@ compose` command.
 | [02-loan-durable-agent](02-loan-durable-agent) | A durable agent whose tools are activities, with a human approval on the tool that moves money |
 | [03-outage-multi-agent](03-outage-multi-agent) | One breakdown agent per feeder and one customer agent per customer, started from MQTT and HTTP, with an operator approval |
 | [04-public-procurement](04-public-procurement) | A tender workflow with durable timers for weeks, a bid assistant per supplier, and an evaluation agent whose award needs an approval |
+| [05-stock-replenishment](05-stock-replenishment) | A season workflow per store with weekly timers, a planning agent whose plan is checked by rules in code, an assistant per store manager, and approvals that escalate after a timeout |
 
 ## Layout of a sample
 
@@ -26,7 +27,7 @@ stack starts.
 ## Prerequisites
 
 - Docker with Compose 2.17 or later.
-- For the samples with agents (02, 03 and 04): a model provider token. In Choreo Integrator, configure the default WSO2
+- For the samples with agents (02, 03, 04 and 05): a model provider token. In Choreo Integrator, configure the default WSO2
   model provider, then copy the `[ballerina.ai.wso2ProviderConfig]` section it writes into the sample's
   `docker-compose/config/ai-provider.toml`.
 - To build or change an integration: Choreo Integrator.

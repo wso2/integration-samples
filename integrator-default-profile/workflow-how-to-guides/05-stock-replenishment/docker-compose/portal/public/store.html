@@ -1,0 +1,235 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026, Choreo Labs LLC. (https://choreolabs.com).
+
+  Choreo Labs licenses this file to you under the Apache License,
+  Version 2.0 (the "License"); you may not use this file except
+  in compliance with the License.
+  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing,
+  software distributed under the License is distributed on an
+  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  KIND, either express or implied.  See the License for the
+  specific language governing permissions and limitations
+  under the License.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store portal · Alameda Valencia</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="app.css">
+<style>
+  :root { --blue: #e8590c; }
+  header .brand { display: flex; align-items: center; gap: 12px; }
+  header .brand img { width: 30px; height: 30px; }
+  .grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; }
+  .col { display: flex; flex-direction: column; gap: 18px; }
+  .bar { display: flex; gap: 12px; align-items: center; }
+  #season h3 { margin: 0; font-size: 20px; }
+  .meta { display: flex; gap: 26px; margin-top: 14px; flex-wrap: wrap; }
+  .meta b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .gauge { margin-top: 14px; height: 12px; border-radius: 6px; background: #1b2650; overflow: hidden; display: flex; }
+  .gauge span { display: block; height: 100%; }
+  .gauge .have { background: var(--green); }
+  .gauge .coming { background: var(--amber); }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .stages { display: flex; gap: 6px; margin-top: 16px; }
+  .stage { flex: 1; text-align: center; font-size: 12px; padding: 7px 4px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); }
+  .stage.done { border-color: var(--green); color: var(--green); }
+  .stage.now { border-color: var(--blue); color: var(--text); box-shadow: 0 0 0 1px var(--blue) inset; }
+  .start { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+  .task { border: 1px solid var(--violet); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .task.fresh { animation: glow 1.6s ease-out; }
+  @keyframes glow { from { box-shadow: 0 0 0 6px rgba(139,108,255,.45); } to { box-shadow: 0 0 0 0 rgba(139,108,255,0); } }
+  .task h3 { margin: 0 0 6px; font-size: 16px; }
+  .task .why { color: var(--muted); margin: 0 0 12px; }
+  .line { display: grid; grid-template-columns: 1fr 92px; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .line input { width: 92px; font: inherit; font-weight: 700; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: #0d1738; color: var(--text); text-align: right; }
+  .line .muted { font-size: 13px; }
+  .task .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+  button.approve { background: var(--green); }
+  .who { font-size: 13px; }
+  .who b { display: block; font-size: 14px; }
+  .note { color: var(--muted); padding: 6px 0; }
+  .chat { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; padding-bottom: 4px; }
+  .msg { max-width: 85%; padding: 9px 12px; border-radius: 12px; }
+  .msg.me { align-self: flex-end; background: var(--blue); color: #fff; }
+  .msg.agent { align-self: flex-start; background: #1b2650; }
+  .msg.typing { color: var(--muted); font-style: italic; }
+  form.ask { display: flex; gap: 8px; margin-top: 10px; }
+  form.ask input { flex: 1; font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: #0d1738; color: var(--text); }
+  .steps li { grid-template-columns: 64px 118px 1fr; }
+  .steps { max-height: 330px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>Store portal</h1><span class="tag">Alameda Valencia · Fragrance and gifts</span></div></div>
+  <div class="bar">
+    <a id="icp" class="muted" target="_blank" rel="noopener">Open ICP ↗</a>
+    <button class="ghost" id="reset">Reset demo</button>
+    <span class="who" id="who"></span>
+    <button id="signin">Sign in</button>
+  </div>
+</header>
+<main class="grid">
+  <div class="col">
+    <section class="panel" id="season"></section>
+    <section class="panel">
+      <h2>What happened</h2>
+      <ul class="steps" id="steps"></ul>
+    </section>
+  </div>
+  <div class="col">
+    <section class="panel">
+      <h2>Waiting for you</h2>
+      <div id="approvals"></div>
+    </section>
+    <section class="panel">
+      <h2>Your stock assistant</h2>
+      <div class="chat" id="chat"></div>
+      <form class="ask" id="ask"><input id="text" autocomplete="off" placeholder="Ask about the plan…"><button>Send</button></form>
+    </section>
+  </div>
+</main>
+<div class="disclaimer">Illustrative scenario. Synthetic data.</div>
+<script type="module">
+  import { watch, post, time, esc } from './app.js';
+  const STAGES = [['scan', 'Scan'], ['plan', 'Plan'], ['approve', 'Approve'], ['confirm', 'Supplier'], ['deliver', 'Delivery'], ['season', 'Season'], ['closed', 'Closed']];
+  let current = null;
+  function draw() {
+    const state = current;
+    if (!state) return;
+    const s = state.season;
+    const st = state.store;
+    const box = document.getElementById('season');
+    if (!s) {
+      box.innerHTML = `<h2>Season plan</h2><div class="start">
+        <div><h3>Mother's Day · Fragrance gift sets</h3><div class="muted">Ten weeks to the season. Suppliers need six to eleven weeks.</div></div>
+        <button id="start">Start Mother's Day plan</button></div>`;
+      document.getElementById('start').onclick = (e) => { e.target.disabled = true; post('/api/start').catch((x) => { alert(x.message); e.target.disabled = false; }); };
+    } else {
+      const at = STAGES.findIndex(([k]) => k === s.stage);
+      const have = Math.min(100, (st.onHand * 100) / st.forecast);
+      const coming = Math.min(100 - have, (st.onOrder * 100) / st.forecast);
+      const sold = state.sellThrough.reduce((n, r) => n + r.sold, 0);
+      box.innerHTML = `<h2>Season plan</h2><h3>${esc(s.season)} · ${esc(s.category)}</h3><div class="muted">${esc(s.seasonId)}</div>
+        <div class="meta"><div><span class="muted">${s.stage === 'season' || s.stage === 'closed' ? 'Sold' : 'Weeks to season'}</span><b>${s.stage === 'season' || s.stage === 'closed' ? sold : state.weeksToSeason}</b></div>
+          <div><span class="muted">On hand</span><b>${st.onHand}</b></div>
+          <div><span class="muted">On order</span><b>${st.onOrder}</b></div>
+          <div><span class="muted">Forecast</span><b>${st.forecast}</b></div></div>
+        <div class="gauge"><span class="have" style="width:${have}%"></span><span class="coming" style="width:${coming}%"></span></div>
+        <div class="legend"><span><i style="background:var(--green)"></i>on hand</span><span><i style="background:var(--amber)"></i>on order</span><span><i style="background:#1b2650"></i>gap</span></div>
+        <div class="stages">${STAGES.map(([k, label], i) => `<div class="stage ${s.stage === 'closed' || i < at ? 'done' : i === at ? 'now' : ''}">${label}</div>`).join('')}</div>
+        ${s.summary ? `<p><b>${esc(s.summary)}</b></p>` : ''}`;
+    }
+    document.getElementById('steps').innerHTML = s && s.steps.length
+      ? [...s.steps].reverse().map((x) => `<li><span class="time">${time(x.at)}</span><span class="sys">${esc(x.system)}</span><span><b>${esc(x.label)}</b><br><span class="muted">${esc(x.detail)}</span></span></li>`).join('')
+      : '<li class="empty">No season plan yet.</li>';
+    const chat = document.getElementById('chat');
+    chat.innerHTML = state.chat.map((m) => `<div class="msg ${m.from}">${esc(m.text)}</div>`).join('')
+      + (state.waiting ? '<div class="msg agent typing">Thinking…</div>' : '')
+      || '<div class="note">Ask why the plan has the numbers it has.</div>';
+    chat.scrollTop = chat.scrollHeight;
+  }
+  watch((state) => { current = state; document.getElementById('icp').href = state.icpUrl; draw(); });
+  document.getElementById('reset').onclick = () => post('/api/reset');
+  document.getElementById('ask').onsubmit = (e) => {
+    e.preventDefault();
+    const input = document.getElementById('text');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    post('/api/chat', { text }).catch((x) => alert(x.message));
+  };
+</script>
+<script type="module">
+  // Lucía's approvals: the Workflow Management API lists the human tasks the signed-in user may complete (the plan is
+  // addressed to her by name), and records the answer, with the quantities she approved, as her.
+  import { signIn, signOut, user, api } from './auth.js';
+  import { esc, money } from './app.js';
+  const me = user();
+  const box = document.getElementById('approvals');
+  const signin = document.getElementById('signin');
+  const decided = new Set();
+  let seen = null;
+  if (me) {
+    document.getElementById('who').innerHTML = `<b>${esc(me.name)}</b><span class="muted">${esc(me.groups.join(', '))}</span>`;
+    signin.textContent = 'Sign out';
+    signin.className = 'ghost';
+    signin.onclick = signOut;
+  } else {
+    signin.onclick = () => signIn('/');
+  }
+  async function refresh() {
+    if (!me) {
+      box.innerHTML = '<div class="note">Sign in as the store manager to see what is waiting for you.</div>';
+      return;
+    }
+    try {
+      const page = await api('human-tasks?status=PENDING&limit=20');
+      const list = (Array.isArray(page) ? page : page?.items || page?.tasks || []).filter((t) => !decided.has(t.taskId));
+      const tasks = await Promise.all(list.map((t) => api(`human-tasks/${encodeURIComponent(t.taskId)}`)));
+      render(tasks.filter((t) => t && (t.taskInput || t.input)));
+    } catch (e) {
+      console.warn('approvals refresh failed', e);
+    }
+  }
+  function render(tasks) {
+    const signature = tasks.map((t) => t.taskId).join(',');
+    if (signature === box.dataset.signature) return;
+    box.dataset.signature = signature;
+    const before = seen;
+    seen = new Set(tasks.map((t) => t.taskId));
+    box.innerHTML = tasks.length ? tasks.map((t) => card(t, before && !before.has(t.taskId))).join('')
+      : '<div class="note">Nothing waiting for you.</div>';
+    box.querySelectorAll('[data-decide]').forEach((b) => b.addEventListener('click', () => decide(b)));
+  }
+  function card(t, fresh) {
+    const d = t.taskInput || t.input || {};
+    const lines = [];
+    if (d.transferUnits) {
+      lines.push(`<div class="line"><div><b>Move from ${esc(nameOf(d.transferFrom))}</b><div class="muted">Store transfer, no cost</div></div>
+        <input type="number" min="0" max="${d.transferUnits}" value="${d.transferUnits}" data-field="transferUnits"></div>`);
+    }
+    if (d.orderUnits) {
+      lines.push(`<div class="line"><div><b>Order from ${esc(d.supplier)}</b><div class="muted">${money(d.orderValue)}${d.orderValue > 10000 ? ' · over €10,000, the buyer approves too' : ''}</div></div>
+        <input type="number" min="0" max="${d.orderUnits}" value="${d.orderUnits}" data-field="orderUnits"></div>`);
+    }
+    return `<div class="task${fresh ? ' fresh' : ''}" data-task="${esc(t.taskId)}">
+        <h3>${esc(t.title || 'Approve the stock plan')}</h3>
+        <p class="why">${esc(d.gapUnits)} units short. ${esc(d.reason)}</p>
+        ${lines.join('')}
+        <div class="actions">
+          <button class="ghost" data-decide="reject" data-task="${esc(t.taskId)}">Not now</button>
+          <button class="approve" data-decide="approve" data-task="${esc(t.taskId)}">Approve</button>
+        </div></div>`;
+  }
+  const nameOf = (id) => ({ ALC: 'Alameda Alicante', MUR: 'Alameda Murcia', DC: 'the distribution centre' }[id] || id);
+  async function decide(button) {
+    const taskId = button.dataset.task;
+    const el = button.closest('.task');
+    const value = (f) => Number(el.querySelector(`[data-field="${f}"]`)?.value || 0);
+    const approved = button.dataset.decide === 'approve';
+    const result = { approved, transferUnits: approved ? value('transferUnits') : 0, orderUnits: approved ? value('orderUnits') : 0 };
+    el.querySelectorAll('button, input').forEach((b) => { b.disabled = true; });
+    try {
+      await api(`human-tasks/${encodeURIComponent(taskId)}/complete`, { method: 'POST', body: JSON.stringify({ result }) });
+      decided.add(taskId);
+      el.innerHTML = `<div class="note">${approved ? 'Approved. The season plan carries on.' : 'Not approved. Nothing is moved or ordered.'}</div>`;
+      setTimeout(() => { box.dataset.signature = 'stale'; refresh(); }, 2500);
+    } catch (e) {
+      el.querySelectorAll('button, input').forEach((b) => { b.disabled = false; });
+      alert(`The answer could not be saved: ${e.message}`);
+    }
+  }
+  refresh();
+  setInterval(refresh, 2000);
+</script>
+</body>
+</html>

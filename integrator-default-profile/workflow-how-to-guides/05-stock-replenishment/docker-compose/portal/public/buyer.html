@@ -1,0 +1,168 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026, Choreo Labs LLC. (https://choreolabs.com).
+
+  Choreo Labs licenses this file to you under the Apache License,
+  Version 2.0 (the "License"); you may not use this file except
+  in compliance with the License.
+  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing,
+  software distributed under the License is distributed on an
+  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  KIND, either express or implied.  See the License for the
+  specific language governing permissions and limitations
+  under the License.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buying desk · Alameda</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="app.css">
+<style>
+  :root { --blue: #e8590c; }
+  header .brand { display: flex; align-items: center; gap: 12px; }
+  header .brand img { width: 30px; height: 30px; }
+  .grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 18px; }
+  .col { display: flex; flex-direction: column; gap: 18px; }
+  .bar { display: flex; gap: 12px; align-items: center; }
+  .task { border: 1px solid var(--violet); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .task.fresh { animation: glow 1.6s ease-out; }
+  @keyframes glow { from { box-shadow: 0 0 0 6px rgba(139,108,255,.45); } to { box-shadow: 0 0 0 0 rgba(139,108,255,0); } }
+  .task h3 { margin: 0 0 4px; font-size: 16px; }
+  .task .why { color: var(--muted); margin: 6px 0 12px; }
+  .task dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; margin: 10px 0 4px; }
+  .task dt { color: var(--muted); }
+  .task dd { margin: 0; font-weight: 600; }
+  .task .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+  button.approve { background: var(--green); }
+  .who { font-size: 13px; }
+  .who b { display: block; font-size: 14px; }
+  .note { color: var(--muted); padding: 6px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  .steps li { grid-template-columns: 64px 118px 1fr; }
+  .steps { max-height: 420px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>Buying desk</h1><span class="tag">Alameda · Fragrance and gifts</span></div></div>
+  <div class="bar">
+    <a id="icp" class="muted" target="_blank" rel="noopener">Open ICP ↗</a>
+    <span class="who" id="who"></span>
+    <button id="signin">Sign in</button>
+  </div>
+</header>
+<main class="grid">
+  <div class="col">
+    <section class="panel">
+      <h2>Waiting for you</h2>
+      <div id="approvals"></div>
+    </section>
+    <section class="panel">
+      <h2>Purchase orders</h2>
+      <div id="orders"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="panel">
+      <h2>What happened</h2>
+      <ul class="steps" id="steps"></ul>
+    </section>
+  </div>
+</main>
+<div class="disclaimer">Illustrative scenario. Synthetic data.</div>
+<script type="module">
+  import { watch, time, esc, money } from './app.js';
+  watch((state) => {
+    document.getElementById('icp').href = state.icpUrl;
+    const s = state.season;
+    document.getElementById('orders').innerHTML = state.orders.length
+      ? `<table><tr><th>Order</th><th>Supplier</th><th>Units</th><th>Value</th><th>Confirmed</th></tr>${state.orders.map((o) =>
+        `<tr><td>${esc(o.poId)}</td><td>${esc(o.supplier)}</td><td>${o.units}</td><td>${money(o.value)}</td><td>${o.confirmed ?? '…'}</td></tr>`).join('')}</table>`
+      : '<div class="note">No orders yet.</div>';
+    document.getElementById('steps').innerHTML = s && s.steps.length
+      ? [...s.steps].reverse().map((x) => `<li><span class="time">${time(x.at)}</span><span class="sys">${esc(x.system)}</span><span><b>${esc(x.label)}</b><br><span class="muted">${esc(x.detail)}</span></span></li>`).join('')
+      : '<li class="empty">No season plan yet.</li>';
+  });
+</script>
+<script type="module">
+  // The buyer's approvals: the Workflow Management API lists the human tasks the signed-in user may complete (orders
+  // above the buyer limit are addressed to the Buyer role), and records the answer as that user.
+  import { signIn, signOut, user, api } from './auth.js';
+  import { esc, money } from './app.js';
+  const me = user();
+  const box = document.getElementById('approvals');
+  const signin = document.getElementById('signin');
+  const decided = new Set();
+  let seen = null;
+  if (me) {
+    document.getElementById('who').innerHTML = `<b>${esc(me.name)}</b><span class="muted">${esc(me.groups.join(', '))}</span>`;
+    signin.textContent = 'Sign out';
+    signin.className = 'ghost';
+    signin.onclick = signOut;
+  } else {
+    signin.onclick = () => signIn('/buyer');
+  }
+  async function refresh() {
+    if (!me) {
+      box.innerHTML = '<div class="note">Sign in as the buyer to see the orders waiting for you.</div>';
+      return;
+    }
+    try {
+      const page = await api('human-tasks?status=PENDING&limit=20');
+      const list = (Array.isArray(page) ? page : page?.items || []).filter((t) => !decided.has(t.taskId));
+      const tasks = await Promise.all(list.map((t) => api(`human-tasks/${encodeURIComponent(t.taskId)}`)));
+      render(tasks.filter((t) => t && t.taskInput));
+    } catch (e) {
+      console.warn('approvals refresh failed', e);
+    }
+  }
+  function render(tasks) {
+    const signature = tasks.map((t) => t.taskId).join(',');
+    if (signature === box.dataset.signature) return;
+    box.dataset.signature = signature;
+    const before = seen;
+    seen = new Set(tasks.map((t) => t.taskId));
+    box.innerHTML = tasks.length ? tasks.map((t) => card(t, before && !before.has(t.taskId))).join('')
+      : '<div class="note">Nothing waiting for you.</div>';
+    box.querySelectorAll('[data-decide]').forEach((b) => b.addEventListener('click', () => decide(b)));
+  }
+  function card(t, fresh) {
+    const d = t.taskInput;
+    return `<div class="task${fresh ? ' fresh' : ''}">
+        <h3>${esc(t.title)}</h3>
+        <div class="muted">${esc(t.description || '')}</div>
+        <dl><dt>Store</dt><dd>${esc(d.store)}</dd><dt>Season</dt><dd>${esc(d.season)}</dd>
+          <dt>Supplier</dt><dd>${esc(d.supplier)}</dd><dt>Units</dt><dd>${esc(d.units)}</dd><dt>Value</dt><dd>${money(d.value)}</dd></dl>
+        <p class="why">${esc(d.reason)}</p>
+        <div class="actions">
+          <button class="ghost" data-decide="reject" data-task="${esc(t.taskId)}">Reject</button>
+          <button class="approve" data-decide="approve" data-task="${esc(t.taskId)}">Approve order</button>
+        </div></div>`;
+  }
+  async function decide(button) {
+    const taskId = button.dataset.task;
+    const el = button.closest('.task');
+    const approved = button.dataset.decide === 'approve';
+    el.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    try {
+      await api(`human-tasks/${encodeURIComponent(taskId)}/complete`, { method: 'POST', body: JSON.stringify({ result: { approved } }) });
+      decided.add(taskId);
+      el.innerHTML = `<div class="note">${approved ? 'Approved. The order goes to the supplier.' : 'Rejected. No order is placed.'}</div>`;
+      setTimeout(() => { box.dataset.signature = 'stale'; refresh(); }, 2500);
+    } catch (e) {
+      el.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+      alert(`The answer could not be saved: ${e.message}`);
+    }
+  }
+  refresh();
+  setInterval(refresh, 2000);
+</script>
+</body>
+</html>

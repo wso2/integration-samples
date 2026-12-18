@@ -1,0 +1,176 @@
+# Copyright (c) 2026, Choreo Labs LLC. (https://choreolabs.com).
+#
+# Choreo Labs licenses this file to you under the Apache License,
+# Version 2.0 (the "License"); you may not use this file except
+# in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+# The seasonal stock replenishment demo in one stack: `docker compose up -d --build`.
+#
+#   portal       Alameda's store systems (simulated) and the store page                  :8090
+#                  /   the store page: head office starts the plan; Lucía signs in, chats and approves
+#   integration  stock_replenishment, built in Choreo Integrator: the workflow and agents :9090
+#   thunder      Thunder, the identity provider: sign-in for the store page and ICP     :8095 (lucia@, elena@, marcos@example.com / demo12345)
+#   icp          Integration Control Plane 2.1.0: runs, traces and human tasks           :9446 (SSO, or admin / admin)
+#   temporal     the durable workflow runtime                                           :7233
+#   mysql        ICP and Temporal data                                                  :3306
+name: stock-replenishment-demo
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  temporal:
+    image: temporalio/auto-setup:1.29.7
+    environment:
+      DB: mysql8
+      DB_PORT: 3306
+      MYSQL_SEEDS: mysql
+      MYSQL_USER: root
+      MYSQL_PWD: root
+      DEFAULT_NAMESPACE_RETENTION: 72h
+    ports:
+      - "7233:7233"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  icp:
+    image: wso2/wso2-integration-control-plane:2.1.0
+    volumes:
+      # The image copies the config volume over its install at start.
+      - ./icp/deployment.toml:/home/wso2carbon/wso2-config-volume/conf/deployment.toml:ro
+    ports:
+      - "9446:9446"
+      # Where integrations register; published so one run from Choreo Integrator on this machine can join.
+      - "9445:9445"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      thunder:
+        condition: service_started
+
+  # Mints the secret the integration registers with ICP; it exists only once ICP is running.
+  icp-seed:
+    build: ./seed
+    environment:
+      ICP_URL: https://icp:9446
+      INTEGRATIONS: alameda
+    volumes:
+      - icp-secrets:/secrets
+    depends_on:
+      - icp
+
+  # Thunder is the identity provider for the store page and the ICP console. First boot runs setup.sh once, then
+  # serves the declared user, group and OAuth clients (seed/thunder). The TLS pair is the demo's own (localhost,
+  # thunder), made on first start by thunder-tls. Browsers reach it at https://localhost:8095 (its public URL and token
+  # issuer); containers at https://thunder:8090.
+  thunder:
+    image: ghcr.io/thunder-id/thunderid:1.0.1
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        sed -i -e 's|public_url: "https://localhost:8090"|public_url: "https://localhost:8095"|' \
+               -e 's|- "https://localhost:8090"|- "https://localhost:8095"|' deployment.yaml
+        mkdir -p config/certs && cp /opt/demo/tls/server.cert /opt/demo/tls/server.key config/certs/
+        [ -f config/certs/crypto.key ] || ./setup.sh
+        exec ./start.sh /opt/demo/thunder-resources.yaml
+    environment:
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin12345
+    volumes:
+      - thunder-config:/opt/thunderid/config
+      - thunder-db:/opt/thunderid/database
+      - ./seed/thunder/thunder-resources.yaml:/opt/demo/thunder-resources.yaml:ro
+      - thunder-tls:/opt/demo/tls:ro
+    ports:
+      - "8095:8090"
+    depends_on:
+      thunder-tls:
+        condition: service_completed_successfully
+
+  # Makes the demo's own TLS pair for Thunder (localhost, thunder) once, so no private key ships with the sample.
+  thunder-tls:
+    image: alpine:3.20
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        [ -s /tls/server.key ] && exit 0
+        apk add --no-cache openssl >/dev/null
+        openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj /CN=localhost \
+          -addext "subjectAltName=DNS:localhost,DNS:thunder,IP:127.0.0.1" \
+          -keyout /tls/server.key -out /tls/server.cert
+        chmod 644 /tls/server.key /tls/server.cert
+    volumes:
+      - thunder-tls:/tls
+
+
+  integration:
+    build:
+      # The integration project, built as Choreo Integrator builds it; the entrypoint comes from ./docker.
+      context: ../integration
+      dockerfile: ../docker-compose/docker/ballerina.Dockerfile
+      additional_contexts:
+        scripts: ./docker
+    environment:
+      ICP_SECRET_FILE: /secrets/alameda.secret
+      ICP_PROJECT: alameda
+      ICP_INTEGRATION: stock_replenishment
+      ICP_RUNTIME_HOST_URL: http://integration
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/integration.toml:/app/config/Config.toml:ro
+      # The model: config/ai-provider.toml, the [ballerina.ai.wso2ProviderConfig] section (see the README). Not in git.
+      - ./config:/app/extra:ro
+      - icp-secrets:/secrets:ro
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      temporal:
+        condition: service_started
+      icp-seed:
+        condition: service_completed_successfully
+
+  portal:
+    build: ./portal
+    environment:
+      INTEGRATION_URL: ${INTEGRATION_URL:-http://integration:9090}
+      # The Workflow Management API the store page uses for approvals, and Thunder for its sign-in.
+      MANAGEMENT_URL: ${MANAGEMENT_URL:-http://integration:8234}
+      THUNDER_URL: https://thunder:8090
+      ICP_PUBLIC_URL: https://localhost:9446
+      # What Aurelia confirms of an order, and how many seconds it takes to answer.
+      AURELIA_CONFIRMS: ${AURELIA_CONFIRMS:-50}
+      SUPPLIER_ANSWER_SECONDS: ${SUPPLIER_ANSWER_SECONDS:-6}
+    ports:
+      - "8090:8090"
+
+volumes:
+  thunder-tls:
+  thunder-config:
+  thunder-db:
+  mysql-data:
+  icp-secrets:
