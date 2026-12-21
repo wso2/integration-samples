@@ -1,0 +1,10 @@
+[package]
+org = "wso2"
+name = "outage_restoration"
+version = "0.1.0"
+distribution = "2201.14.1"
+title = "Outage Restoration Agents"
+
+[build-options]
+sticky = true
+remoteManagement = true

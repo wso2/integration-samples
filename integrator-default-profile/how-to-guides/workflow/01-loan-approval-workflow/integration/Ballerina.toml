@@ -1,0 +1,10 @@
+[package]
+org = "wso2"
+name = "loan_approval"
+version = "0.1.0"
+distribution = "2201.14.1"
+title = "Loan Approval Workflow"
+
+[build-options]
+sticky = true
+remoteManagement = true

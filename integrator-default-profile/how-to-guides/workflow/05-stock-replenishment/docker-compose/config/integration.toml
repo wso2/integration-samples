@@ -1,0 +1,26 @@
+# stock_replenishment in docker compose. Running it from Choreo Integrator instead: put the same values in
+# integration/Config.toml with portalUrl = "http://localhost:8090" and url = "localhost:7233".
+portalUrl = "http://portal:8090"
+# The season runs in minutes: a week is 3 seconds. The store manager still gets 10 minutes before the area manager
+# decides (48 hours in production), and a supplier 1 minute to confirm an order (7 days).
+secondsPerWeek = 3
+approvalTimeout = {minutes = 10}
+supplierDeadline = {minutes = 1}
+
+[ballerina.workflow]
+mode = "LOCAL"
+url = "temporal:7233"
+
+[ballerina.workflow.management.rest]
+enableManagementApi = true
+port = 8234
+# Not published outside the compose network. The ICP console reaches it with the integration's secret as an API key.
+# The store page sends the manager's Thunder access token; the portal passes it on in X-JWT-Assertion. The API validates it
+# and takes the user and roles from its claims.
+enableBasicAuth = false
+enableJwtAuth = true
+jwtAuthHeader = "X-JWT-Assertion"
+jwksUrl = "http://portal:8090/oidc/jwks"
+jwtIssuer = "https://localhost:8095"
+userIdClaim = "username"
+rolesClaim = "groups"
